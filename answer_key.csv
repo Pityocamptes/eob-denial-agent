@@ -1,0 +1,15 @@
+file,layout,claim_number,patient_name,member_id,date_of_service,provider,check_date,line_count,total_billed,total_allowed,total_paid,total_patient
+EOB_01_Acme.pdf,A,39642621108,Hannah Brenner,ZX90801586,09/04/2026,Lakeside Anesthesia Group,10/11/2026,2,3974.46,0.0,0.0,0.0
+EOB_02_Acme.pdf,A,58203848421,Robert Lindqvist,ZX58181396,11/09/2026,Northfield Pain Clinic,12/18/2026,3,5739.33,2146.5,1646.5,500.0
+EOB_03_Acme.pdf,A,80414797776,Aisha Moreau,ZX94374605,09/06/2026,Northfield Pain Clinic,10/14/2026,1,2437.67,1920.65,1536.52,384.13
+EOB_04_Acme.pdf,A,30596348124,Robert Lindqvist,ZX60929647,09/09/2026,Northfield Pain Clinic,10/19/2026,4,11126.83,5918.75,5258.22,660.53
+EOB_05_Acme.pdf,A,78328872698,Marcus Imler,ZX77898694,09/29/2026,Northfield Pain Clinic,10/23/2026,48,118453.33,58656.31,50318.25,8338.06
+EOB_06_Acme.pdf,A,11817112652,Naomi Fairfax,ZX84437458,09/09/2026,Northfield Pain Clinic,10/20/2026,2,4528.58,2923.39,2923.39,0.0
+EOB_07_Summit.pdf,B,97781007818,James Osterhout,ZX45431319,09/18/2026,Maple Grove Outpatient Center,10/16/2026,2,2309.3,988.04,857.21,130.83
+EOB_08_Summit.pdf,B,19841976666,Naomi Osterhout,ZX30005727,09/07/2026,Lakeside Anesthesia Group,10/08/2026,3,8636.92,2120.37,1696.3,424.07
+EOB_09_Summit.pdf,B,15484194737,Peter Imler,ZX38195995,09/19/2026,Riverbend Surgical Associates,10/30/2026,1,884.29,432.17,432.17,0.0
+EOB_10_Summit.pdf,B,44270937380,James Fairfax,ZX24508349,11/11/2026,Maple Grove Outpatient Center,12/02/2026,4,11728.76,8611.73,8544.38,67.35
+EOB_11_Summit.pdf,B,45174539964,Tobias Hollins,ZX47463522,09/29/2026,Northfield Pain Clinic,11/08/2026,2,4750.14,2758.57,2206.86,551.71
+EOB_12_Summit.pdf,B,24513600440,Rosa Gallo,ZX87388337,11/08/2026,Riverbend Surgical Associates,12/06/2026,3,8288.95,2801.4,1801.4,1000.0
+EOB_02_Acme_scan.pdf,A (scan),58203848421,Robert Lindqvist,ZX58181396,11/09/2026,Northfield Pain Clinic,12/18/2026,3,5739.33,2146.5,1646.5,500.0
+EOB_08_Summit_scan.pdf,B (scan),19841976666,Naomi Osterhout,ZX30005727,09/07/2026,Lakeside Anesthesia Group,10/08/2026,3,8636.92,2120.37,1696.3,424.07

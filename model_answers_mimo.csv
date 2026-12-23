@@ -1,0 +1,131 @@
+file,line,reason_code,action,reason,decided_by,seconds
+EOB_01_Acme.pdf,1,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_01_Acme.pdf,2,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_01_Acme.pdf,3,CO-18,write_off,Duplicate; original claim was paid,rule,0.0
+EOB_01_Acme.pdf,4,CO-197,write_off,CO-197 with auth_on_file no and service_urgent no results in write_off.,model,26.3
+EOB_01_Acme.pdf,5,CO-16,human,Remark does not name a field,model,4.4
+EOB_01_Acme.pdf,6,CO-16,correct_and_resubmit,Fix: patient DOB,model,4.6
+EOB_02_Acme.pdf,1,CO-45,post,Contractual adjustment,rule,0.0
+EOB_02_Acme.pdf,2,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_02_Acme.pdf,3,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_02_Acme.pdf,4,CO-4,human,No policy for CO-4,rule,0.0
+EOB_02_Acme.pdf,5,CO-18,write_off,Duplicate; original claim was paid,rule,0.0
+EOB_02_Acme.pdf,6,CO-97,correct_and_resubmit,Wrong modifier billed,rule,0.0
+EOB_02_Acme.pdf,7,CO-197,human,"The facts do not include auth_on_file, service_urgent, or records_available, so the required determinations cannot be made.",model,10.8
+EOB_02_Acme_scan.pdf,1,CO-45,post,Contractual adjustment,rule,0.0
+EOB_02_Acme_scan.pdf,2,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_02_Acme_scan.pdf,3,CO-97,correct_and_resubmit,Wrong modifier billed,rule,0.0
+EOB_02_Acme_scan.pdf,4,CO-16,human,Remark does not name a field,model,3.7
+EOB_02_Acme_scan.pdf,5,CO-197,correct_and_resubmit,CO-197 with auth_on_file yes requires correction and resubmission.,model,10.3
+EOB_02_Acme_scan.pdf,6,CO-16,human,Remark does not name a field,model,4.1
+EOB_02_Acme_scan.pdf,7,CO-18,human,Duplicate; original not confirmed paid,rule,0.0
+EOB_03_Acme.pdf,1,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_03_Acme.pdf,2,CO-50,appeal,CO-50 with records_available yes,model,7.5
+EOB_03_Acme.pdf,3,CO-50,appeal,CO-50 denial with records_available=yes supports an appeal.,model,8.4
+EOB_03_Acme.pdf,4,CO-29,appeal,Filed within the limit; send proof,rule,0.0
+EOB_03_Acme.pdf,5,CO-16,correct_and_resubmit,Fix: procedure modifier,model,4.2
+EOB_04_Acme.pdf,1,CO-45,post,Contractual adjustment,rule,0.0
+EOB_04_Acme.pdf,2,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_04_Acme.pdf,3,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_04_Acme.pdf,4,CO-45,post,Contractual adjustment,rule,0.0
+EOB_04_Acme.pdf,5,CO-197,correct_and_resubmit,CO-197 with auth_on_file yes requires correction and resubmission.,model,10.2
+EOB_04_Acme.pdf,6,CO-16,correct_and_resubmit,Fix: rendering provider ID,model,4.5
+EOB_04_Acme.pdf,7,CO-197,correct_and_resubmit,CO-197 with auth_on_file yes requires correction and resubmission.,model,10.1
+EOB_04_Acme.pdf,8,CO-16,human,Remark does not name a field,model,3.8
+EOB_05_Acme.pdf,1,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,2,CO-97,correct_and_resubmit,Wrong modifier billed,rule,0.0
+EOB_05_Acme.pdf,3,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,4,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,5,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,6,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,7,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,8,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,9,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,10,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,11,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,12,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,13,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,14,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,15,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,16,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_05_Acme.pdf,17,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,18,CO-97,correct_and_resubmit,Wrong modifier billed,rule,0.0
+EOB_05_Acme.pdf,19,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,20,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,21,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,22,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,23,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,24,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,25,CO-97,correct_and_resubmit,Wrong modifier billed,rule,0.0
+EOB_05_Acme.pdf,26,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_05_Acme.pdf,27,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,28,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,29,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,30,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_05_Acme.pdf,31,CO-97,correct_and_resubmit,Wrong modifier billed,rule,0.0
+EOB_05_Acme.pdf,32,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,33,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,34,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,35,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,36,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,37,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,38,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,39,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,40,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,41,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,42,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_05_Acme.pdf,43,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,44,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,45,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,46,CO-45,post,Contractual adjustment,rule,0.0
+EOB_05_Acme.pdf,47,CO-97,human,Bundled; modifier facts missing,rule,0.0
+EOB_05_Acme.pdf,48,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_05_Acme.pdf,49,OA-23,human,No policy for OA-23,rule,0.0
+EOB_05_Acme.pdf,50,CO-197,human,"The facts do not include auth_on_file, service_urgent, or records_available, which the policy needs to determine the action.",model,10.9
+EOB_05_Acme.pdf,51,CO-16,human,Remark does not name a field,model,3.8
+EOB_05_Acme.pdf,52,CO-11,human,No policy for CO-11,rule,0.0
+EOB_06_Acme.pdf,1,CO-45,post,Contractual adjustment,rule,0.0
+EOB_06_Acme.pdf,2,CO-45,post,Contractual adjustment,rule,0.0
+EOB_06_Acme.pdf,3,CO-197,write_off,CO-197 with auth_on_file no and service_urgent no requires write_off.,model,10.2
+EOB_06_Acme.pdf,4,CO-16,correct_and_resubmit,Fix: referring physician info,model,5.1
+EOB_06_Acme.pdf,5,CO-50,appeal,CO-50 with records_available yes,model,7.9
+EOB_06_Acme.pdf,6,CO-16,human,Remark does not name a field,model,4.2
+EOB_07_Summit.pdf,1,CO-45,post,Contractual adjustment,rule,0.0
+EOB_07_Summit.pdf,2,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_07_Summit.pdf,3,CO-197,human,"The facts do not include auth_on_file, service_urgent, or records_available, which the policy needs to determine the action.",model,12.8
+EOB_07_Summit.pdf,4,CO-16,correct_and_resubmit,Fix: Box 24J,model,5.0
+EOB_07_Summit.pdf,5,CO-50,appeal,CO-50 with records_available yes,model,8.4
+EOB_08_Summit.pdf,1,CO-97,human,Bundled; modifier facts missing,rule,0.0
+EOB_08_Summit.pdf,2,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_08_Summit.pdf,3,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_08_Summit.pdf,4,CO-29,write_off,Filed after the payer's limit,rule,0.0
+EOB_08_Summit.pdf,5,CO-50,appeal,CO-50 with records_available yes,model,8.0
+EOB_08_Summit.pdf,6,CO-50,human,CO-50 with records_available=no requires human review.,model,8.1
+EOB_08_Summit_scan.pdf,1,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_08_Summit_scan.pdf,2,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_08_Summit_scan.pdf,3,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_08_Summit_scan.pdf,4,CO-16,correct_and_resubmit,Fix: referring provider name,model,4.9
+EOB_08_Summit_scan.pdf,5,CO-197,human,"The facts do not include auth_on_file, service_urgent, or records_available, which the policy needs to determine the action.",model,10.7
+EOB_08_Summit_scan.pdf,6,CO-16,correct_and_resubmit,Fix: NPI for rendering clinician,model,5.0
+EOB_09_Summit.pdf,1,CO-45,post,Contractual adjustment,rule,0.0
+EOB_09_Summit.pdf,2,CO-97,correct_and_resubmit,Wrong modifier billed,rule,0.0
+EOB_09_Summit.pdf,3,CO-18,write_off,Duplicate; original claim was paid,rule,0.0
+EOB_09_Summit.pdf,4,CO-18,human,Duplicate; original not confirmed paid,rule,0.0
+EOB_10_Summit.pdf,1,CO-45,post,Contractual adjustment,rule,0.0
+EOB_10_Summit.pdf,2,CO-45,post,Contractual adjustment,rule,0.0
+EOB_10_Summit.pdf,3,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_10_Summit.pdf,4,CO-45,post,Contractual adjustment,rule,0.0
+EOB_10_Summit.pdf,5,CO-16,correct_and_resubmit,Fix: rendering provider NPI,model,4.7
+EOB_10_Summit.pdf,6,CO-29,appeal,Filed within the limit; send proof,rule,0.0
+EOB_10_Summit.pdf,7,CO-16,human,Remark does not name a field,model,3.7
+EOB_11_Summit.pdf,1,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_11_Summit.pdf,2,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_11_Summit.pdf,3,CO-16,correct_and_resubmit,Fix: anesthesia start and stop times,model,5.0
+EOB_11_Summit.pdf,4,CO-97,correct_and_resubmit,Wrong modifier billed,rule,0.0
+EOB_11_Summit.pdf,5,CO-29,write_off,Filed after the payer's limit,rule,0.0
+EOB_12_Summit.pdf,1,CO-45,post,Contractual adjustment,rule,0.0
+EOB_12_Summit.pdf,2,CO-97,correct_and_resubmit,Wrong modifier billed,rule,0.0
+EOB_12_Summit.pdf,3,CO-45,bill_patient,Patient deductible or coinsurance,rule,0.0
+EOB_12_Summit.pdf,4,CO-29,appeal,Filed within the limit; send proof,rule,0.0
+EOB_12_Summit.pdf,5,CO-97,appeal,Modifier correct; appeal the bundling,rule,0.0
+EOB_12_Summit.pdf,6,CO-29,appeal,Filed within the limit; send proof,rule,0.0

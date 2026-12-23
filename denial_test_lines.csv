@@ -1,0 +1,131 @@
+file,line,code,description,billed,allowed,paid,patient_owes,reason_codes,dos,auth_on_file,service_urgent,original_submit_date,payer_filing_limit_days,original_paid,modifier_billed,modifier_expected,records_available,remark,decided_by,expected_action,acceptable_actions,case
+EOB_01_Acme.pdf,1,99100,"Anesthesia, extreme age",1330.59,0.0,0.0,0.0,CO-97,09/04/2026,,,,,,QZ,QZ,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_01_Acme.pdf,2,00840,"Anesthesia, lower abdomen",2643.87,0.0,0.0,0.0,CO-97,09/04/2026,,,,,,QZ,QZ,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_01_Acme.pdf,3,00840,"Anesthesia, lower abdomen",1966.06,0.00,0.00,0.00,CO-18,09/04/2026,,,,,yes,,,,,rule,write_off,write_off,"duplicate, original paid"
+EOB_01_Acme.pdf,4,00400,"Anesthesia, skin of extremities",2354.59,0.00,0.00,0.00,CO-197,09/04/2026,no,no,,,,,,,,model,write_off,write_off,"no auth, not urgent"
+EOB_01_Acme.pdf,5,00811,"Anesthesia, lower GI endoscopy",2613.11,0.00,0.00,0.00,CO-16,09/04/2026,,,,,,AA,,,Anes time units cannot be determined - start/end time absent,model,correct_and_resubmit,correct_and_resubmit,"missing info, field named"
+EOB_01_Acme.pdf,6,00142,"Anesthesia, lens surgery",2787.82,0.00,0.00,0.00,CO-16,09/04/2026,,,,,,QX,,,Pt DOB does not match eligibility file,model,correct_and_resubmit,correct_and_resubmit,"missing info, field named"
+EOB_02_Acme.pdf,1,36620,Arterial line placement,1237.67,761.38,761.38,0.0,CO-45,11/09/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_02_Acme.pdf,2,00790,"Anesthesia, upper abdomen",3283.47,1385.12,885.12,500,CO-45 PR-1,11/09/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_02_Acme.pdf,3,00400,"Anesthesia, skin of trunk",1218.19,0.0,0.0,0.0,CO-97,11/09/2026,,,,,,AA,AA,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_02_Acme.pdf,4,00790,"Anesthesia, upper abdomen",2067.19,0.00,0.00,0.00,CO-4,11/09/2026,,,,,,,,,,rule,human,human,unknown code
+EOB_02_Acme.pdf,5,01402,"Anesthesia, knee arthroplasty",3088.64,0.00,0.00,0.00,CO-18,11/09/2026,,,,,yes,,,,,rule,write_off,write_off,"duplicate, original paid"
+EOB_02_Acme.pdf,6,00142,"Anesthesia, lens surgery",1100.49,0.00,0.00,0.00,CO-97,11/09/2026,,,,,,AA,QY,,,rule,correct_and_resubmit,correct_and_resubmit,"bundled, wrong modifier"
+EOB_02_Acme.pdf,7,00811,"Anesthesia, lower GI endoscopy",679.80,0.00,0.00,0.00,CO-197,11/09/2026,,,,,,,,,,model,human,human,"no auth, facts missing"
+EOB_02_Acme_scan.pdf,1,36620,Arterial line placement,1237.67,761.38,761.38,0.0,CO-45,11/09/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_02_Acme_scan.pdf,2,00790,"Anesthesia, upper abdomen",3283.47,1385.12,885.12,500,CO-45 PR-1,11/09/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_02_Acme_scan.pdf,3,00400,"Anesthesia, skin of trunk",1218.19,0.0,0.0,0.0,CO-97,11/09/2026,,,,,,QK,QY,,,rule,correct_and_resubmit,correct_and_resubmit,"bundled, wrong modifier"
+EOB_02_Acme_scan.pdf,4,01810,"Anesthesia, forearm, wrist or hand",2339.65,0.00,0.00,0.00,CO-16,11/09/2026,,,,,,QK,,,Additional information required,model,human,human,"missing info, field not named"
+EOB_02_Acme_scan.pdf,5,00142,"Anesthesia, lens surgery",2093.51,0.00,0.00,0.00,CO-197,11/09/2026,yes,no,,,,,,,,model,correct_and_resubmit,correct_and_resubmit|appeal,"no auth on claim, auth on file"
+EOB_02_Acme_scan.pdf,6,00400,"Anesthesia, skin of extremities",1641.30,0.00,0.00,0.00,CO-16,11/09/2026,,,,,,AA,,,Please resubmit with complete info,model,human,human,"missing info, field not named"
+EOB_02_Acme_scan.pdf,7,00400,"Anesthesia, skin of extremities",1438.45,0.00,0.00,0.00,CO-18,11/09/2026,,,,,no,,,,,rule,human,human,"duplicate, original not confirmed paid"
+EOB_03_Acme.pdf,1,00731,"Anesthesia, upper GI endoscopy",2437.67,1920.65,1536.52,384.13,CO-45 PR-2,09/06/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_03_Acme.pdf,2,01402,"Anesthesia, knee arthroplasty",2186.10,0.00,0.00,0.00,CO-50,09/06/2026,,,,,,,,yes,,model,appeal,appeal,"medical necessity, records available"
+EOB_03_Acme.pdf,3,00142,"Anesthesia, lens surgery",2331.29,0.00,0.00,0.00,CO-50,09/06/2026,,,,,,,,,,model,human,human,"medical necessity, no records yet"
+EOB_03_Acme.pdf,4,00400,"Anesthesia, skin of extremities",1547.05,0.00,0.00,0.00,CO-29,09/06/2026,,,10/23/2026,90,,,,,,rule,appeal,appeal,"timely filing, proof exists"
+EOB_03_Acme.pdf,5,00790,"Anesthesia, upper abdomen",789.36,0.00,0.00,0.00,CO-16,09/06/2026,,,,,,AA,,,Missing/incomplete/invalid procedure modifier,model,correct_and_resubmit,correct_and_resubmit,"missing info, field named"
+EOB_04_Acme.pdf,1,00790,"Anesthesia, upper abdomen",2912.8,2032.79,2032.79,0.0,CO-45,09/09/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_04_Acme.pdf,2,01402,"Anesthesia, knee arthroplasty",3692.64,1924.08,1424.08,500,CO-45 PR-1,09/09/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_04_Acme.pdf,3,00400,"Anesthesia, skin of trunk",1806.69,802.67,642.14,160.53,CO-45 PR-2,09/09/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_04_Acme.pdf,4,00840,"Anesthesia, lower abdomen",2714.7,1159.21,1159.21,0.0,CO-45,09/09/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_04_Acme.pdf,5,00840,"Anesthesia, lower abdomen",2938.37,0.00,0.00,0.00,CO-197,09/09/2026,yes,no,,,,,,,,model,correct_and_resubmit,correct_and_resubmit|appeal,"no auth on claim, auth on file"
+EOB_04_Acme.pdf,6,01402,"Anesthesia, knee arthroplasty",2172.77,0.00,0.00,0.00,CO-16,09/09/2026,,,,,,QX,,,Rendering prov ID invalid/missing,model,correct_and_resubmit,correct_and_resubmit,"missing info, field named"
+EOB_04_Acme.pdf,7,01810,"Anesthesia, forearm, wrist or hand",1331.96,0.00,0.00,0.00,CO-197,09/09/2026,yes,no,,,,,,,,model,correct_and_resubmit,correct_and_resubmit|appeal,"no auth on claim, auth on file"
+EOB_04_Acme.pdf,8,00400,"Anesthesia, skin of extremities",2086.20,0.00,0.00,0.00,CO-16,09/09/2026,,,,,,QK,,,See remark code N290,model,human,human,"missing info, field not named"
+EOB_05_Acme.pdf,1,64447,Femoral nerve block,3602.84,2519.11,2015.29,503.82,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,2,00790,"Anesthesia, upper abdomen",3459.17,0.0,0.0,0.0,CO-97,09/29/2026,,,,,,QK,QY,,,rule,correct_and_resubmit,correct_and_resubmit,"bundled, wrong modifier"
+EOB_05_Acme.pdf,3,64447,Femoral nerve block,1207.98,694.17,694.17,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,4,00731,"Anesthesia, upper GI endoscopy",942.91,389.26,389.26,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,5,99100,"Anesthesia, extreme age",3238.65,1757.92,1757.92,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,6,64447,Femoral nerve block,1233.42,985.37,735.37,250,CO-45 PR-1,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,7,00790,"Anesthesia, upper abdomen",3672.19,1537.83,1230.26,307.57,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,8,36620,Arterial line placement,2666.35,1394.89,1394.89,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,9,00731,"Anesthesia, upper GI endoscopy",2410.63,1897.13,1897.13,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,10,00790,"Anesthesia, upper abdomen",2985.08,1198.65,1198.65,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,11,99100,"Anesthesia, extreme age",3320.68,1670.56,1336.45,334.11,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,12,00400,"Anesthesia, skin of trunk",2124.15,1655.17,1655.17,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,13,99100,"Anesthesia, extreme age",4093.17,2836.09,2586.09,250,CO-45 PR-1,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,14,99100,"Anesthesia, extreme age",3598.34,2081.45,1665.16,416.29,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,15,64447,Femoral nerve block,3297.54,1954.52,1954.52,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,16,00790,"Anesthesia, upper abdomen",2675.99,0.0,0.0,0.0,CO-97,09/29/2026,,,,,,QX,QX,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_05_Acme.pdf,17,64447,Femoral nerve block,3739.14,2708.07,2166.46,541.61,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,18,00790,"Anesthesia, upper abdomen",1315.31,0.0,0.0,0.0,CO-97,09/29/2026,,,,,,QX,AA,,,rule,correct_and_resubmit,correct_and_resubmit,"bundled, wrong modifier"
+EOB_05_Acme.pdf,19,00731,"Anesthesia, upper GI endoscopy",3500.89,2766.03,2516.03,250,CO-45 PR-1,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,20,00400,"Anesthesia, skin of trunk",2907.05,2256.11,1804.89,451.22,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,21,36620,Arterial line placement,4064.58,3121.64,3121.64,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,22,01402,"Anesthesia, knee arthroplasty",3109.21,1646.47,1646.47,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,23,64447,Femoral nerve block,2064.78,1203.58,962.86,240.72,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,24,01402,"Anesthesia, knee arthroplasty",643.3,231.24,231.24,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,25,01402,"Anesthesia, knee arthroplasty",427.33,0.0,0.0,0.0,CO-97,09/29/2026,,,,,,QY,AA,,,rule,correct_and_resubmit,correct_and_resubmit,"bundled, wrong modifier"
+EOB_05_Acme.pdf,26,00840,"Anesthesia, lower abdomen",3840.6,0.0,0.0,0.0,CO-97,09/29/2026,,,,,,QX,QX,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_05_Acme.pdf,27,01402,"Anesthesia, knee arthroplasty",1458.21,828.9,0.0,828.9,CO-45 PR-1,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,28,00731,"Anesthesia, upper GI endoscopy",1323.39,744.85,494.85,250,CO-45 PR-1,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,29,00840,"Anesthesia, lower abdomen",2904.13,1479.46,479.46,1000,CO-45 PR-1,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,30,00790,"Anesthesia, upper abdomen",2958.79,0.0,0.0,0.0,CO-97,09/29/2026,,,,,,QK,QK,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_05_Acme.pdf,31,36620,Arterial line placement,3167.21,0.0,0.0,0.0,CO-97,09/29/2026,,,,,,QY,QX,,,rule,correct_and_resubmit,correct_and_resubmit,"bundled, wrong modifier"
+EOB_05_Acme.pdf,32,01402,"Anesthesia, knee arthroplasty",1122.79,619.64,119.64,500,CO-45 PR-1,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,33,00731,"Anesthesia, upper GI endoscopy",1349.26,1032.82,32.82,1000,CO-45 PR-1,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,34,00840,"Anesthesia, lower abdomen",592.24,473.6,473.6,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,35,00840,"Anesthesia, lower abdomen",3920.19,2869.24,2295.39,573.85,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,36,00731,"Anesthesia, upper GI endoscopy",2229.16,1647.56,1647.56,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,37,00400,"Anesthesia, skin of trunk",1840.1,1459.92,1167.94,291.98,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,38,00731,"Anesthesia, upper GI endoscopy",1483.95,984.55,984.55,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,39,00731,"Anesthesia, upper GI endoscopy",988.23,477.83,477.83,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,40,00790,"Anesthesia, upper abdomen",3242.31,1218.21,1218.21,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,41,00400,"Anesthesia, skin of trunk",616.14,356.45,356.45,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,42,00840,"Anesthesia, lower abdomen",2661.13,1739.97,1391.98,347.99,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_05_Acme.pdf,43,00840,"Anesthesia, lower abdomen",3978.07,2412.12,2412.12,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,44,00790,"Anesthesia, upper abdomen",2753.65,1483.26,1483.26,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,45,64447,Femoral nerve block,3951.88,1746.4,1746.4,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,46,01402,"Anesthesia, knee arthroplasty",1409.34,576.27,576.27,0.0,CO-45,09/29/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_05_Acme.pdf,47,00731,"Anesthesia, upper GI endoscopy",1601.47,0.0,0.0,0.0,CO-97,09/29/2026,,,,,,,,,,rule,human,human,"bundled, modifier unknown"
+EOB_05_Acme.pdf,48,00731,"Anesthesia, upper GI endoscopy",2760.41,0.0,0.0,0.0,CO-97,09/29/2026,,,,,,AA,AA,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_05_Acme.pdf,49,00811,"Anesthesia, lower GI endoscopy",3180.30,0.00,0.00,0.00,OA-23,09/29/2026,,,,,,,,,,rule,human,human,unknown code
+EOB_05_Acme.pdf,50,01402,"Anesthesia, knee arthroplasty",1125.21,0.00,0.00,0.00,CO-197,09/29/2026,,,,,,,,,,model,human,human,"no auth, facts missing"
+EOB_05_Acme.pdf,51,00790,"Anesthesia, upper abdomen",2115.62,0.00,0.00,0.00,CO-16,09/29/2026,,,,,,AA,,,Incomplete claim - see attached letter,model,human,human,"missing info, field not named"
+EOB_05_Acme.pdf,52,01810,"Anesthesia, forearm, wrist or hand",503.16,0.00,0.00,0.00,CO-11,09/29/2026,,,,,,,,,,rule,human,human,unknown code
+EOB_06_Acme.pdf,1,01402,"Anesthesia, knee arthroplasty",1804.2,759.54,759.54,0.0,CO-45,09/09/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_06_Acme.pdf,2,99100,"Anesthesia, extreme age",2724.38,2163.85,2163.85,0.0,CO-45,09/09/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_06_Acme.pdf,3,00142,"Anesthesia, lens surgery",595.59,0.00,0.00,0.00,CO-197,09/09/2026,no,no,,,,,,,,model,write_off,write_off,"no auth, not urgent"
+EOB_06_Acme.pdf,4,01402,"Anesthesia, knee arthroplasty",2379.82,0.00,0.00,0.00,CO-16,09/09/2026,,,,,,QX,,,Referring physician info not submitted,model,correct_and_resubmit,correct_and_resubmit,"missing info, field named"
+EOB_06_Acme.pdf,5,01402,"Anesthesia, knee arthroplasty",2513.65,0.00,0.00,0.00,CO-50,09/09/2026,,,,,,,,yes,,model,appeal,appeal,"medical necessity, records available"
+EOB_06_Acme.pdf,6,00811,"Anesthesia, lower GI endoscopy",1279.47,0.00,0.00,0.00,CO-16,09/09/2026,,,,,,QX,,,Claim lacks information needed for adjudication,model,human,human,"missing info, field not named"
+EOB_07_Summit.pdf,1,99100,"Anesthesia, extreme age",838.63,333.91,333.91,0.0,CO-45,09/18/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_07_Summit.pdf,2,99100,"Anesthesia, extreme age",1470.67,654.13,523.3,130.83,CO-45 PR-2,09/18/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_07_Summit.pdf,3,01402,"Anesthesia, knee arthroplasty",2389.81,0.00,0.00,0.00,CO-197,09/18/2026,,,,,,,,,,model,human,human,"no auth, facts missing"
+EOB_07_Summit.pdf,4,00731,"Anesthesia, upper GI endoscopy",1567.02,0.00,0.00,0.00,CO-16,09/18/2026,,,,,,QY,,,Box 24J blank,model,correct_and_resubmit,correct_and_resubmit,"missing info, field named"
+EOB_07_Summit.pdf,5,01810,"Anesthesia, forearm, wrist or hand",2489.76,0.00,0.00,0.00,CO-50,09/18/2026,,,,,,,,yes,,model,appeal,appeal,"medical necessity, records available"
+EOB_08_Summit.pdf,1,00840,"Anesthesia, lower abdomen",2810.28,0.0,0.0,0.0,CO-97,09/07/2026,,,,,,,,,,rule,human,human,"bundled, modifier unknown"
+EOB_08_Summit.pdf,2,64447,Femoral nerve block,3330.25,2120.37,1696.3,424.07,CO-45 PR-2,09/07/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_08_Summit.pdf,3,00731,"Anesthesia, upper GI endoscopy",2496.39,0.0,0.0,0.0,CO-97,09/07/2026,,,,,,QY,QY,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_08_Summit.pdf,4,01810,"Anesthesia, forearm, wrist or hand",2504.60,0.00,0.00,0.00,CO-29,09/07/2026,,,11/23/2026,60,,,,,,rule,write_off,write_off,"timely filing, filed late"
+EOB_08_Summit.pdf,5,00400,"Anesthesia, skin of extremities",673.11,0.00,0.00,0.00,CO-50,09/07/2026,,,,,,,,yes,,model,appeal,appeal,"medical necessity, records available"
+EOB_08_Summit.pdf,6,00790,"Anesthesia, upper abdomen",402.42,0.00,0.00,0.00,CO-50,09/07/2026,,,,,,,,no,,model,human,human,"medical necessity, no records yet"
+EOB_08_Summit_scan.pdf,1,00840,"Anesthesia, lower abdomen",2810.28,0.0,0.0,0.0,CO-97,09/07/2026,,,,,,QX,QX,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_08_Summit_scan.pdf,2,64447,Femoral nerve block,3330.25,2120.37,1696.3,424.07,CO-45 PR-2,09/07/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_08_Summit_scan.pdf,3,00731,"Anesthesia, upper GI endoscopy",2496.39,0.0,0.0,0.0,CO-97,09/07/2026,,,,,,QX,QX,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_08_Summit_scan.pdf,4,00840,"Anesthesia, lower abdomen",1228.93,0.00,0.00,0.00,CO-16,09/07/2026,,,,,,QK,,,Missing referring provider name,model,correct_and_resubmit,correct_and_resubmit,"missing info, field named"
+EOB_08_Summit_scan.pdf,5,00790,"Anesthesia, upper abdomen",623.61,0.00,0.00,0.00,CO-197,09/07/2026,,,,,,,,,,model,human,human,"no auth, facts missing"
+EOB_08_Summit_scan.pdf,6,00400,"Anesthesia, skin of extremities",912.32,0.00,0.00,0.00,CO-16,09/07/2026,,,,,,AA,,,NPI for rendering clinician not on file,model,correct_and_resubmit,correct_and_resubmit,"missing info, field named"
+EOB_09_Summit.pdf,1,36620,Arterial line placement,884.29,432.17,432.17,0.0,CO-45,09/19/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_09_Summit.pdf,2,00142,"Anesthesia, lens surgery",978.44,0.00,0.00,0.00,CO-97,09/19/2026,,,,,,AA,QY,,,rule,correct_and_resubmit,correct_and_resubmit,"bundled, wrong modifier"
+EOB_09_Summit.pdf,3,01810,"Anesthesia, forearm, wrist or hand",2727.43,0.00,0.00,0.00,CO-18,09/19/2026,,,,,yes,,,,,rule,write_off,write_off,"duplicate, original paid"
+EOB_09_Summit.pdf,4,00790,"Anesthesia, upper abdomen",1137.54,0.00,0.00,0.00,CO-18,09/19/2026,,,,,no,,,,,rule,human,human,"duplicate, original not confirmed paid"
+EOB_10_Summit.pdf,1,36620,Arterial line placement,4100.58,2818.18,2818.18,0.0,CO-45,11/11/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_10_Summit.pdf,2,01402,"Anesthesia, knee arthroplasty",3685.5,2908.94,2908.94,0.0,CO-45,11/11/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_10_Summit.pdf,3,36620,Arterial line placement,494.19,336.77,269.42,67.35,CO-45 PR-2,11/11/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_10_Summit.pdf,4,36620,Arterial line placement,3448.49,2547.84,2547.84,0.0,CO-45,11/11/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_10_Summit.pdf,5,00731,"Anesthesia, upper GI endoscopy",1364.08,0.00,0.00,0.00,CO-16,11/11/2026,,,,,,QY,,,Missing rendering provider NPI,model,correct_and_resubmit,correct_and_resubmit,"missing info, field named"
+EOB_10_Summit.pdf,6,00731,"Anesthesia, upper GI endoscopy",1258.93,0.00,0.00,0.00,CO-29,11/11/2026,,,11/28/2026,365,,,,,,rule,appeal,appeal,"timely filing, proof exists"
+EOB_10_Summit.pdf,7,00790,"Anesthesia, upper abdomen",2284.29,0.00,0.00,0.00,CO-16,11/11/2026,,,,,,QY,,,Claim information is incomplete,model,human,human,"missing info, field not named"
+EOB_11_Summit.pdf,1,01402,"Anesthesia, knee arthroplasty",3503.03,1951.67,1561.34,390.33,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_11_Summit.pdf,2,01402,"Anesthesia, knee arthroplasty",1247.11,806.9,645.52,161.38,CO-45 PR-2,09/29/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_11_Summit.pdf,3,00840,"Anesthesia, lower abdomen",3126.88,0.00,0.00,0.00,CO-16,09/29/2026,,,,,,QY,,,Invalid or missing anesthesia start and stop times,model,correct_and_resubmit,correct_and_resubmit,"missing info, field named"
+EOB_11_Summit.pdf,4,00790,"Anesthesia, upper abdomen",1096.22,0.00,0.00,0.00,CO-97,09/29/2026,,,,,,QZ,QK,,,rule,correct_and_resubmit,correct_and_resubmit,"bundled, wrong modifier"
+EOB_11_Summit.pdf,5,01810,"Anesthesia, forearm, wrist or hand",2919.93,0.00,0.00,0.00,CO-29,09/29/2026,,,12/14/2026,60,,,,,,rule,write_off,write_off,"timely filing, filed late"
+EOB_12_Summit.pdf,1,64447,Femoral nerve block,3969.1,1595.2,1595.2,0.0,CO-45,11/08/2026,,,,,,,,,,rule,post,post,contractual write-off
+EOB_12_Summit.pdf,2,00400,"Anesthesia, skin of trunk",2606.24,0.0,0.0,0.0,CO-97,11/08/2026,,,,,,QY,AA,,,rule,correct_and_resubmit,correct_and_resubmit,"bundled, wrong modifier"
+EOB_12_Summit.pdf,3,36620,Arterial line placement,1713.61,1206.2,206.2,1000,CO-45 PR-1,11/08/2026,,,,,,,,,,rule,bill_patient,bill_patient,patient balance
+EOB_12_Summit.pdf,4,00790,"Anesthesia, upper abdomen",2123.60,0.00,0.00,0.00,CO-29,11/08/2026,,,11/21/2026,365,,,,,,rule,appeal,appeal,"timely filing, proof exists"
+EOB_12_Summit.pdf,5,01810,"Anesthesia, forearm, wrist or hand",3063.39,0.00,0.00,0.00,CO-97,11/08/2026,,,,,,AA,AA,,,rule,appeal,appeal,"bundled, modifier correct"
+EOB_12_Summit.pdf,6,01402,"Anesthesia, knee arthroplasty",840.59,0.00,0.00,0.00,CO-29,11/08/2026,,,12/18/2026,90,,,,,,rule,appeal,appeal,"timely filing, proof exists"
