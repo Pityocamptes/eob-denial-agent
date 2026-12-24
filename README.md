@@ -40,6 +40,19 @@ Misses are scored two ways:
 - **A bigger model for reading text.** lfm3 missed most reworded remarks ("NPI for rendering clinician not on file"). mimo-v2.6 raised CO-16 from 62% to 94%.
 - **A guardrail for missing facts.** The bigger model was more accurate but guessed "appeal" on a CO-50 line with no records fact. Checking for missing facts in code brought wrong actions to zero.
 
+## Human review (agent.py)
+
+`agent.py` runs the same triage as a LangGraph graph, then pauses. A person reviews every model decision and every line sent to `human`, seeing the claim line, the payer remark, the facts and the agent's choice. They approve, override with a note, or skip. Nothing is final until it is reviewed.
+
+The reviewer judges against the same written policy, not their own knowledge, so each override marks a real agent error:
+
+- **Approve** when the agent applied the policy to the facts correctly.
+- **Override** with the right action and a note when it didn't, or when a `human` line has enough facts to decide.
+- **Leave `human`** when deciding needs something not on the line (records, the original claim, an authorization).
+- **Skip** when unsure. A skip counts as `human`, not as approval.
+
+First run, mimo-v2.6 on 20 lines: 9 reviewed, 8 approved, 1 overridden (11% override rate). Results go to `triage_results_<model>.csv`, and each override is added to `overrides.csv` with a timestamp and the reviewer's note.
+
 ## Running it
 
 Requirements: Python 3.10+, Ollama, and about 7 GB of free RAM for the 9B model.
@@ -50,7 +63,7 @@ ollama pull lfm3                         # optional, for comparison
 
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install langchain-ollama pandas
+pip install langchain-ollama pandas langgraph
 
 python make_denial_data.py               # builds denial_test_lines.csv (same seed, same output)
 python run_lines.py                      # mimo-v2.6 by default
@@ -58,6 +71,7 @@ python run_lines.py --model lfm3         # any model from `ollama list`
 python run_lines.py --limit 20           # first 20 lines only
 python score.py                          # scores the newest run
 python score.py model_answers_lfm3.csv   # scores a specific run
+python agent.py --limit 20               # triage, then review each model decision and human line
 ```
 
 Each run saves to `model_answers_<model>.csv`, so runs of different models don't overwrite each other.
@@ -71,6 +85,7 @@ Each run saves to `model_answers_<model>.csv`, so runs of different models don't
 | `denial_test_lines.csv` | The 130-line test set with expected and acceptable actions |
 | `run_lines.py` | Rules, guardrail and model calls; writes one answer per line |
 | `score.py` | Accuracy by reason code, with safe misses and wrong actions counted separately |
+| `agent.py` | LangGraph version with a human review pause; writes `triage_results_<model>.csv` and `overrides.csv` |
 
 ## Limits
 
@@ -81,5 +96,6 @@ Each run saves to `model_answers_<model>.csv`, so runs of different models don't
 
 ## Next
 
-- `agent.py`: a LangGraph version that pauses for a person to approve or override each model decision and each `human` line, and logs the override.
+- Draft appeal and correction notes for approved lines, with unknowns marked [FILL IN].
+- A policy rule for CO-4 (procedure code inconsistent with modifier).
 - More varied CO-16 remarks, and remarks taken from the actual EOB text.
