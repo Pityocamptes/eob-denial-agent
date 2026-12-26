@@ -1,6 +1,6 @@
 # EOB Denial Triage Agent
 
-Triages denied claim lines from Explanation of Benefits (EOB) files: rules decide what code can decide, a local LLM handles the judgment calls, and anything uncertain goes to a person.
+Triages denied claim lines from Explanation of Benefits (EOB) files: rules decide what code can decide, a local LLM handles the judgment calls, and anything uncertain goes to a person. For lines worth pursuing, it drafts the appeal or correction note, and code checks the draft before a person reads it.
 
 It runs fully offline with [Ollama](https://ollama.com), so no claim data leaves the machine. All data in this repo is fake.
 
@@ -20,7 +20,7 @@ Possible actions: `post`, `bill_patient`, `appeal`, `correct_and_resubmit`, `wri
 
 ## Results
 
-130 claim lines: 81 from the sample EOBs plus 49 generated denials covering every policy branch. 104 lines are decided by rules and 26 by the model.
+130 claim lines: 81 from the sample EOBs plus 49 generated denials covering all but one of the policy branches (see Limits). 104 lines are decided by rules and 26 by the model.
 
 | Run | Model lines | CO-16 | Wrong actions | Overall |
 |---|---|---|---|---|
@@ -53,6 +53,33 @@ The reviewer judges against the same written policy, not their own knowledge, so
 
 First run, mimo-v2.6 on 20 lines: 9 reviewed, 8 approved, 1 overridden (11% override rate). Results go to `triage_results_<model>.csv`, and each override is added to `overrides.csv` with a timestamp and the reviewer's note.
 
+## Drafting the notes (draft_notes.py)
+
+For each line marked `appeal` or `correct_and_resubmit`:
+
+1. **Code picks the facts.** It decides what the note must say and which items only a person would know, and it does any date math.
+2. **The model writes the body.** It sees only those facts, never the patient name, member ID or claim number. Code writes the heading.
+3. **Code checks the draft.** Every number, date, code and modifier has to match a fact, and unknowns have to be marked `[FILL IN]`.
+4. **One retry.** If the check fails, the model is told what was wrong and tries once more. If it still fails, the note is flagged.
+5. **A person reads every note** with `review_drafts.py`, including the ones that passed.
+
+Results on the 41 lines that need a note, mimo-v2.6, all scored with the current checker:
+
+| Run | Passed first try | Passed after one retry |
+|---|---|---|
+| First prompt | 18/41 (44%) | no retry yet |
+| **Revised prompt + retry** | 38/41 (93%) | **40/41 (98%)** |
+
+The checker found no invented numbers, dates, codes or modifiers in either run.
+
+**Passing the check is not the same as being right.** Reading the notes turned up errors the checker missed:
+
+- **First run:** 8 of the 26 notes that passed the original checker called a corrected claim an appeal. The checker now catches that, which is why the first run is scored at 18 above and not 26.
+- **Second run:** 2 of the 40 that passed gave a false reason for a modifier. One said AA means a procedure was performed separately (it means an anesthesiologist personally performed the service). Two more blamed the denial on the modifier, which the facts don't say. The checker compares values, so it can't see a false statement made of ordinary words.
+- **The one note still flagged was a false alarm.** It said "No additional documents are attached," which is true. The checker only looks for the word.
+
+`test_draft_checker.py` plants 506 errors in 41 correct notes. The checker catches all 506 with no false alarms, but those are the kinds of error it was built for.
+
 ## Running it
 
 Requirements: Python 3.10+, Ollama, and about 7 GB of free RAM for the 9B model.
@@ -72,6 +99,12 @@ python run_lines.py --limit 20           # first 20 lines only
 python score.py                          # scores the newest run
 python score.py model_answers_lfm3.csv   # scores a specific run
 python agent.py --limit 20               # triage, then review each model decision and human line
+
+python test_draft_checker.py             # tests the checker, no model needed
+python draft_notes.py --limit 5          # drafts 5 notes; leave off --limit for all 41
+python draft_notes.py --recheck drafts_first_run.csv   # score saved drafts, no model needed
+python review_drafts.py --practice       # try the review step on 6 practice notes
+python review_drafts.py                  # review the newest drafts
 ```
 
 Each run saves to `model_answers_<model>.csv`, so runs of different models don't overwrite each other.
@@ -86,16 +119,25 @@ Each run saves to `model_answers_<model>.csv`, so runs of different models don't
 | `run_lines.py` | Rules, guardrail and model calls; writes one answer per line |
 | `score.py` | Accuracy by reason code, with safe misses and wrong actions counted separately |
 | `agent.py` | LangGraph version with a human review pause; writes `triage_results_<model>.csv` and `overrides.csv` |
+| `draft_notes.py` | Drafts the notes, checks them, and retries once; writes `drafts_<model>.csv` and `.md` |
+| `draft_checker.py` | Compares a draft with its facts. Plain code, no model |
+| `test_draft_checker.py` | Plants errors in correct notes to test the checker |
+| `review_drafts.py` | Approve, edit, fill in or reject each note |
+| `drafts_first_run.csv`, `drafts_mimo-v2.6.csv` | Drafts from the first and second runs |
 
 ## Limits
 
 - The test set is generated from the same policy the rules use, so 100% on rule lines shows the code matches the policy, not that the policy is right for a real payer.
+- One policy branch has no test line: CO-197 with no authorization on an urgent service.
+- The drafting prompt was revised after reading the first run, then tested on the same 41 lines. Expect a lower score on new ones.
 - 16 CO-16 remarks is a small sample. Real payer text varies far more.
 - The policy is simplified for testing and is not billing advice.
 - On a laptop CPU, mimo-v2.6 takes several seconds per model line. Rules take no time, which is why they handle most lines.
 
 ## Next
 
-- Draft appeal and correction notes for approved lines, with unknowns marked [FILL IN].
+- Stop the model from explaining what a modifier means, or give it the real definition as a fact.
+- Score the drafting on lines the prompt was not tuned on.
+- A test line for CO-197 with an urgent service.
 - A policy rule for CO-4 (procedure code inconsistent with modifier).
 - More varied CO-16 remarks, and remarks taken from the actual EOB text.
