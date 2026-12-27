@@ -63,22 +63,46 @@ For each line marked `appeal` or `correct_and_resubmit`:
 4. **One retry.** If the check fails, the model is told what was wrong and tries once more. If it still fails, the note is flagged.
 5. **A person reads every note** with `review_drafts.py`, including the ones that passed.
 
-Results on the 41 lines that need a note, mimo-v2.6, all scored with the current checker:
+Results with mimo-v2.6, all scored with the current checker:
 
-| Run | Passed first try | Passed after one retry |
-|---|---|---|
-| First prompt | 18/41 (44%) | no retry yet |
-| **Revised prompt + retry** | 38/41 (93%) | **40/41 (98%)** |
+| Run | Notes | Passed first try | Passed after one retry |
+|---|---|---|---|
+| First prompt | 41 | 18/41 (44%) | no retry yet |
+| Revised prompt + retry | 41 | 34/41 (83%) | 37/41 (90%) |
+| **Official modifier meanings, new claims** | 40 | 32/40 (80%) | **37/40 (93%)** |
 
-The checker found no invented numbers, dates, codes or modifiers in either run.
+The third run is the fair one. The prompt was never tuned on its 40 claims, which have new patients, providers, procedures, dates and payer remarks, and it was not changed after reading the results. The first two runs share the 41 lines the prompt was tuned on.
 
-**Passing the check is not the same as being right.** Reading the notes turned up errors the checker missed:
+The second run used to be listed here as 40/41. The checker has since learned to catch false reasons for a modifier, and four of those notes have one. Only final drafts are saved, so its first-try score assumes the three notes that needed a retry would still fail today.
 
-- **First run:** 8 of the 26 notes that passed the original checker called a corrected claim an appeal. The checker now catches that, which is why the first run is scored at 18 above and not 26.
-- **Second run:** 2 of the 40 that passed gave a false reason for a modifier. One said AA means a procedure was performed separately (it means an anesthesiologist personally performed the service). Two more blamed the denial on the modifier, which the facts don't say. The checker compares values, so it can't see a false statement made of ordinary words.
-- **The one note still flagged was a false alarm.** It said "No additional documents are attached," which is true. The checker only looks for the word.
+The checker found no invented numbers, dates, codes or modifiers in any run.
 
-`test_draft_checker.py` plants 506 errors in 41 correct notes. The checker catches all 506 with no false alarms, but those are the kinds of error it was built for.
+**Passing the check is not the same as being right.** Every note in the fresh run was read against its facts:
+
+| What reading found | Notes |
+|---|---|
+| Flagged for a sentence that is true (false alarm) | 3 of the 3 flagged |
+| Passed, but says the code was denied ("CO-16 was denied for line 01630") | 3 of 37 |
+| Passed, but uses the code as the line's name ("line CO-97"), which the prompt forbids | 6 of 37 |
+| Passed, but starts with a stray list of codes ("CO-97, 01214, QK, AA") | 1 of 37 |
+| Wrong modifier meaning, made-up reason, or denial blamed on the modifier | 0 of 40 |
+
+- **Giving the model the real definitions worked.** The earlier runs made up reasons for modifiers. This one didn't.
+- **The new blind spot is the denial code.** A payer would probably still understand those 9 notes, but they are wrong, and the checker only confirms that the code appears somewhere. One of the three flagged notes makes the same mistake, which isn't what it was flagged for.
+- **The false alarms come from sentence shape.** All three give the correct meaning, but in a sentence that also mentions the denial or the replacement modifier.
+- **CO-97 caused all 3 flags and all 8 retries.** Every fact in those notes is already known, so a template can write them without the model.
+- **Two of the prompt's own claims need a person's eye.** It tells the model that there was no authorization *because* the service was urgent, and that an authorization on file was not on the claim. The line's facts don't say either.
+
+What the earlier runs taught the checker:
+
+- **First run:** 8 of the 26 notes that passed the original checker called a corrected claim an appeal.
+- **Second run:** four notes gave a false or unsupported reason for a modifier. One said QZ was billed because the patient was of extreme age.
+
+`test_draft_checker.py` plants 1,172 errors in 81 correct notes. The checker catches all of them with no false alarms, but those are the kinds of error it was built for.
+
+## Running it as a robot (UiPath)
+
+`work_line.py` works one claim line from a JSON file and writes a JSON result, so any robot can call it. The UiPath side is in [uipath-eob-denial-automation](https://github.com/Pityocamptes/uipath-eob-denial-automation), with three projects that extract the EOBs, load an Orchestrator queue, and work the queue.
 
 ## Running it
 
@@ -102,9 +126,15 @@ python agent.py --limit 20               # triage, then review each model decisi
 
 python test_draft_checker.py             # tests the checker, no model needed
 python draft_notes.py --limit 5          # drafts 5 notes; leave off --limit for all 41
+python make_fresh_lines.py               # builds the 40 new claims (same seed, same output)
+python draft_notes.py --fresh            # drafts for the new claims
 python draft_notes.py --recheck drafts_first_run.csv   # score saved drafts, no model needed
 python review_drafts.py --practice       # try the review step on 6 practice notes
 python review_drafts.py                  # review the newest drafts
+
+python test_work_line.py                 # tests the robot command with a stand-in model
+python work_line.py --check              # is Ollama up and the model ready?
+python work_line.py --sample "EOB_01_Acme.pdf|1"   # work one test line
 ```
 
 Each run saves to `model_answers_<model>.csv`, so runs of different models don't overwrite each other.
@@ -124,20 +154,24 @@ Each run saves to `model_answers_<model>.csv`, so runs of different models don't
 | `test_draft_checker.py` | Plants errors in correct notes to test the checker |
 | `review_drafts.py` | Approve, edit, fill in or reject each note |
 | `drafts_first_run.csv`, `drafts_mimo-v2.6.csv` | Drafts from the first and second runs |
+| `make_fresh_lines.py`, `fresh_lines.csv`, `fresh_claims.csv` | 40 new claims the prompt was never tuned on |
+| `drafts_mimo-v2.6_fresh.csv` | Drafts for those claims, the third run |
+| `work_line.py`, `test_work_line.py` | Works one line for a robot, and its tests |
 
 ## Limits
 
 - The test set is generated from the same policy the rules use, so 100% on rule lines shows the code matches the policy, not that the policy is right for a real payer.
-- One policy branch has no test line: CO-197 with no authorization on an urgent service.
-- The drafting prompt was revised after reading the first run, then tested on the same 41 lines. Expect a lower score on new ones.
+- One policy branch has no triage test line: CO-197 with no authorization on an urgent service. The fresh set covers it for drafting only.
+- The fresh set has now been read, so it can only be a fair test once. The next prompt change needs new claims from a different seed.
+- 24 of the 40 fresh notes are CO-97. The other four codes have 4 notes each, too few to score separately.
 - 16 CO-16 remarks is a small sample. Real payer text varies far more.
 - The policy is simplified for testing and is not billing advice.
 - On a laptop CPU, mimo-v2.6 takes several seconds per model line. Rules take no time, which is why they handle most lines.
 
 ## Next
 
-- Stop the model from explaining what a modifier means, or give it the real definition as a fact.
-- Score the drafting on lines the prompt was not tuned on.
-- A test line for CO-197 with an urgent service.
+- Write CO-97 notes from a template instead of the model.
+- Teach the checker to catch a denial code used as a line name or described as denied, then test on new claims.
+- A triage test line for CO-197 with an urgent service.
 - A policy rule for CO-4 (procedure code inconsistent with modifier).
 - More varied CO-16 remarks, and remarks taken from the actual EOB text.
