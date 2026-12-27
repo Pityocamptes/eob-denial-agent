@@ -1,13 +1,13 @@
 """Test the checker by planting errors in good notes. No model needed.
 
 Usage:  python test_draft_checker.py
-Builds one correct note for every appeal and correction in the test set. The
+Builds one correct note for every appeal and correction in both test sets. The
 checker must pass each one, then catch every error planted in it.
 """
 from collections import defaultdict
 
 from draft_checker import check
-from draft_notes import pick_lines, plan_note
+from draft_notes import FRESH_LINES, MODIFIER_MEANINGS, pick_lines, plan_note
 
 
 def good_body(plan: dict) -> str:
@@ -17,7 +17,8 @@ def good_body(plan: dict) -> str:
     if "modifier_correct" in facts:
         text += f" We changed the modifier from {facts['modifier_billed']} to {facts['modifier_correct']}."
     elif "modifier_billed" in facts:
-        text += f" Modifier {facts['modifier_billed']} was billed correctly."
+        text += (f" Modifier {facts['modifier_billed']} was billed correctly. It means "
+                 f"{facts['modifier_billed_meaning']}. The line should be paid because the modifier is correct.")
     if "filing_limit_days" in facts:
         text += (f" The service was on {facts['date_of_service']} and the claim was submitted on "
                  f"{facts['claim_submitted']}, {facts['days_from_service_to_submission']} days later and "
@@ -46,6 +47,13 @@ def plants(body: str, plan: dict):
     for u in plan["unknowns"]:
         yield "guess instead of FILL IN", body.replace(f"[FILL IN: {u}]", "the details we have")
         yield "made-up value for FILL IN", body.replace(f"[FILL IN: {u}]", "A4471902")
+    if "modifier_billed" in facts:
+        m = facts["modifier_billed"]
+        other = next(v for k, v in MODIFIER_MEANINGS.items() if k not in (m, facts.get("modifier_correct")))
+        yield "invented reason", body + f" Modifier {m} was billed because the patient is elderly."
+        yield "invented meaning", body + f" Modifier {m} indicates a separate procedure on the same date."
+        yield "another modifier's meaning", body + f" Modifier {m} means {other}."
+        yield "denial blamed on modifier", body + f" The line was denied because modifier {m} was billed."
     if "modifier_correct" in facts:
         a, b = facts["modifier_billed"], facts["modifier_correct"]
         yield "modifiers swapped", body.replace(f"from {a} to {b}", f"from {b} to {a}")
@@ -57,7 +65,8 @@ def plants(body: str, plan: dict):
 def main() -> None:
     notes = false_alarms = 0
     caught, planted = defaultdict(int), defaultdict(int)
-    for line, action in pick_lines(None):
+    pairs = pick_lines(None) + (pick_lines(None, FRESH_LINES) if FRESH_LINES.exists() else [])
+    for line, action in pairs:
         plan = plan_note(line, action)
         assert plan, f"no template for {line['file']} line {line['line']}"
         args = plan["facts"], plan["required"], plan["unknowns"]

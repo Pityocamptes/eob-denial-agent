@@ -10,6 +10,7 @@ What it catches:
     unsupported clinical, legal or contract wording, or an attachment, that the
                 facts don't mention
     wrong type  a corrected claim that calls itself an appeal, or the reverse
+    explanation a reason given for a modifier that isn't its official meaning
 
 What it can't catch: a false statement made only of ordinary words, such as
 "your representative confirmed this by phone". That is why a person still
@@ -44,6 +45,58 @@ WRONG_TYPE = {
     "corrected claim": re.compile(r"\bappeal\w*", re.IGNORECASE),
     "appeal": re.compile(r"\bcorrected claim\b|\bresubmi\w+", re.IGNORECASE),
 }
+
+
+# "billed because...", "to indicate...", "means...": the note is explaining something.
+EXPLAINS = re.compile(r"\b(?:because|since|due to|as a result of|to (?:indicate|show|reflect|identify|denote|report)|"
+                      r"indicat\w+|means|meaning|signif\w+|denot\w+|reflect\w*|represent\w*|identif\w+|"
+                      r"describ\w+|which is for|used (?:for|when))\b", re.IGNORECASE)
+NEGATED = re.compile(r"\b(?:no|not|nothing|without)\b", re.IGNORECASE)
+# Words that carry no claim of their own, so they may appear in any explanation.
+FILLER = {"modifier", "billed", "correct", "correctly", "line", "claim", "code", "that", "this", "these", "those",
+          "was", "were", "the", "and", "for", "its", "is", "are", "has", "been", "with", "which", "when", "used",
+          "should", "paid", "separately", "therefore", "original", "corrected", "service", "services", "anesthesia",
+          "rather", "than", "bundled", "not", "denial", "reversed"}
+
+
+def stems(text: str) -> set[str]:
+    """Shorten words so performs and performed match. Keep only words that say something."""
+    words = re.findall(r"[a-z]+", text.lower())
+    return {w[:6] for w in words if len(w) > 2 and w not in FILLER}
+
+
+def bad_explanations(body: str, facts: dict) -> list[str]:
+    """Find sentences that give a modifier a meaning or reason the facts don't.
+
+    Every meaningful word after "because", "indicates" and so on has to come from
+    the official meaning of the modifier in that sentence. Saying a line should be
+    paid because the modifier is correct is fine, since that is the point of the note.
+    """
+    meanings = {facts.get("modifier_billed"): facts.get("modifier_billed_meaning"),
+                facts.get("modifier_correct"): facts.get("modifier_correct_meaning")}
+    meanings = {code: text for code, text in meanings.items() if code and text}
+    problems = []
+    if not meanings:
+        return problems
+    for sentence in re.split(r"(?<=[.;!?])\s+", body):
+        match = EXPLAINS.search(sentence)
+        if not match or not re.search(r"\bmodifier\b", sentence, re.IGNORECASE):
+            continue
+        reason = sentence[match.end():]
+        named = [text for code, text in meanings.items() if re.search(rf"\b{code}\b", sentence)]
+        official = " ".join(named or meanings.values())
+        extra = stems(EXPLAINS.sub(" ", MODIFIER.sub(" ", reason))) - stems(official)
+        # "with medical direction" and "without medical direction" are opposites.
+        flipped = "medical direction" in reason.lower() and "medical direction" in official.lower() and (
+            "without medical direction" in reason.lower()) != ("without medical direction" in official.lower())
+        # "denied because modifier QK was billed" blames the denial on the modifier.
+        # "Reverse the denial because..." is the opposite, so it is allowed.
+        before = sentence[:match.start()]
+        blames = re.search(r"\b(?:denied|denial)\b", before, re.IGNORECASE) and not re.search(
+            r"\b(?:revers|overturn|reconsider|appeal)\w*", before, re.IGNORECASE)
+        if extra or flipped or blames:
+            problems.append(f"explanation: \"{match[0]}{reason.rstrip(' .')}\"")
+    return problems
 
 
 def plain_date(text: str) -> str:
@@ -104,11 +157,16 @@ def check(body: str, facts: dict, required: list[str], unknowns: list[str]) -> l
     if note_type and (match := WRONG_TYPE[note_type].search(body)):
         problems.append(f"wrong type: says \"{match[0]}\", but the note type is {note_type}")
 
-    if match := ATTACHED.search(body):
+    for sentence in re.split(r"(?<=[.;!?])\s+", body):
+        match = ATTACHED.search(sentence)
+        if not match or NEGATED.search(sentence):  # "Nothing is attached" is true
+            continue
         problems.append(f"unsupported: \"{match[0]}\" (nothing is attached yet)")
     for match in RISKY.finditer(body):
         if match[0].lower() not in known_text.lower():
             problems.append(f"unsupported: \"{match[0]}\"")
+
+    problems += bad_explanations(body, facts)
 
     # "from QX to QK" when the fix is QK to QX would resubmit the wrong claim.
     billed, expected = facts.get("modifier_billed"), facts.get("modifier_correct")

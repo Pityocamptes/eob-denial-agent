@@ -17,7 +17,7 @@ import random
 from pathlib import Path
 
 from draft_checker import FILL_IN, check
-from draft_notes import CLAIMS, LINES, heading, pick_lines, plan_note, read_csv
+from draft_notes import CLAIMS, FRESH_CLAIMS, FRESH_LINES, LINES, all_rows, heading, pick_lines, plan_note, read_csv
 
 COLUMNS = ["file", "line", "reason_code", "action", "checker_said", "decision", "why",
            "draft_body", "final_body"]
@@ -134,8 +134,8 @@ def main() -> None:
     tag = source.stem.removeprefix("drafts_")
     log, letters = Path(f"reviews_{tag}.csv"), Path(f"approved_{tag}.md")
 
-    lines = {(l["file"], l["line"]): l for l in read_csv(LINES)}
-    claims = {c["file"]: c for c in read_csv(CLAIMS)}
+    lines = {(l["file"], l["line"]): l for l in all_rows(LINES, FRESH_LINES)}
+    claims = {c["file"]: c for c in all_rows(CLAIMS, FRESH_CLAIMS)}
     done = read_csv(log) if log.exists() else []
     # A note counts as done only if the draft hasn't changed since you reviewed it.
     seen = {(d["file"], d["line"], d["action"], d["draft_body"]) for d in done}

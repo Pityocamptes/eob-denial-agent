@@ -132,6 +132,19 @@ def facts_for(row: dict) -> dict:
     return facts
 
 
+def decide(row: dict, llm) -> tuple[dict, str]:
+    """Choose the action for one line. Returns the answer and who decided, rule or model."""
+    answer = apply_rules(row)
+    if answer:
+        return answer, "rule"
+    if row["reason_codes"].split()[0] == "CO-16":
+        field = ask_field(llm, row["remark"]) if row["remark"] else None
+        if field:
+            return {"action": "correct_and_resubmit", "reason": f"Fix: {field}"}, "model"
+        return {"action": "human", "reason": "Remark does not name a field"}, "model"
+    return parse(llm.invoke(build_prompt(facts_for(row))).content), "model"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="only run the first N lines")
@@ -150,19 +163,9 @@ def main() -> None:
                          "decided_by", "seconds"])
         for row in df.to_dict("records"):
             code = row["reason_codes"].split()[0] if row["reason_codes"] else ""
-            answer = apply_rules(row)
-            if answer:
-                decided_by, seconds = "rule", 0.0
-            else:
-                started = time.time()
-                if code == "CO-16":
-                    field = ask_field(llm, row["remark"]) if row["remark"] else None
-                    answer = ({"action": "correct_and_resubmit", "reason": f"Fix: {field}"}
-                              if field else
-                              {"action": "human", "reason": "Remark does not name a field"})
-                else:
-                    answer = parse(llm.invoke(build_prompt(facts_for(row))).content)
-                decided_by, seconds = "model", round(time.time() - started, 1)
+            started = time.time()
+            answer, decided_by = decide(row, llm)
+            seconds = round(time.time() - started, 1)
             writer.writerow([row["file"], row["line"], code, answer["action"],
                              answer.get("reason", ""), decided_by, seconds])
             out.flush()  # results are saved as you go, so a crash loses nothing

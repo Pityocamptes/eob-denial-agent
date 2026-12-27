@@ -13,6 +13,7 @@ Usage (PowerShell, in your project folder with the venv active):
     python draft_notes.py --model lfm3    # any model from `ollama list`
     python draft_notes.py --recheck drafts_first_run.csv
                                           # run today's checker on saved drafts, no model
+    python draft_notes.py --fresh         # 40 new claims the prompt was never tuned on
 
 Writes drafts_<model>.md (to read) and drafts_<model>.csv (one row per note).
 """
@@ -29,7 +30,19 @@ from draft_checker import check
 MODEL = "mimo-v2.6"  # same default as run_lines.py
 LINES = Path("denial_test_lines.csv")
 CLAIMS = Path("answer_key.csv")
+FRESH_LINES = Path("fresh_lines.csv")  # from make_fresh_lines.py
+FRESH_CLAIMS = Path("fresh_claims.csv")
 DRAFTED = ("appeal", "correct_and_resubmit")
+
+# Official meanings, from the Medicare Claims Processing Manual, chapter 12,
+# sections 50 and 140.3.3. Without these, the model made up its own.
+MODIFIER_MEANINGS = {
+    "AA": "anesthesia services performed personally by the anesthesiologist",
+    "QK": "medical direction of two, three or four concurrent anesthesia procedures involving qualified individuals",
+    "QX": "qualified nonphysician anesthetist service with medical direction by a physician",
+    "QY": "medical direction of one qualified nonphysician anesthetist by an anesthesiologist",
+    "QZ": "CRNA service without medical direction by a physician",
+}
 
 PROMPT = """You write the body of a short note to a health insurance payer about a denied anesthesia claim line.
 
@@ -39,8 +52,10 @@ Rules:
 - For every item under UNKNOWN, write it exactly as shown, brackets included. Never guess it.
 - Each item under UNKNOWN gets its own sentence, such as "The invoice number is [FILL IN: invoice number]."
 - Match note_type. Never call a corrected claim an appeal, or an appeal a corrected claim.
-- The denial code is why the line was denied. It is not the name of the line.
-- Nothing is attached or enclosed, so don't say that it is.
+- The denial code belongs to the denial. Never use it as the name of the line, as in "line CO-97".
+- Don't mention attachments, enclosures or anything the note leaves out.
+- If you say what a modifier means, use only its meaning from the FACTS. Never give any other reason it was billed.
+- Don't say why the payer denied the line, unless the FACTS include a payer_remark.
 - 2 to 4 sentences of plain, professional English. No greeting, heading, list or signature.
 
 PURPOSE: {purpose}
@@ -66,6 +81,7 @@ FIXES = {
     "invented": "This is not in the FACTS. Remove it",
     "unsupported": "The FACTS don't support this wording. Remove it",
     "wrong type": "Wrong kind of note",
+    "explanation": "The FACTS don't support this explanation. Remove it, or use the modifier's meaning from the FACTS",
 }
 
 
@@ -84,14 +100,16 @@ def plan_note(line: dict, action: str) -> dict | None:
              "denial_code": code, "procedure": f"{line['code']} {line['description']}"}
     required, unknowns = [code, line["code"]], []
 
-    if code == "CO-97" and line["modifier_billed"] and line["modifier_expected"]:
+    if code == "CO-97" and {line["modifier_billed"], line["modifier_expected"]} <= MODIFIER_MEANINGS.keys():
         facts["modifier_billed"] = line["modifier_billed"]
+        facts["modifier_billed_meaning"] = MODIFIER_MEANINGS[line["modifier_billed"]]
         required.append(line["modifier_billed"])
         if action == "appeal":
             purpose = ("Appeal the bundling denial. The modifier that was billed is correct, "
                        "so the line should be paid separately.")
         else:
             facts["modifier_correct"] = line["modifier_expected"]
+            facts["modifier_correct_meaning"] = MODIFIER_MEANINGS[line["modifier_expected"]]
             required.append(line["modifier_expected"])
             purpose = ("Submit a corrected claim. The wrong modifier was billed, "
                        "and the line now has the correct one.")
@@ -142,6 +160,21 @@ def build_retry(plan: dict, body: str, problems: list[str]) -> str:
     return RETRY.format(prompt=build_prompt(plan), body=body, problems="\n".join(notes))
 
 
+def draft(llm, plan: dict) -> tuple[str, list[str], list[str]]:
+    """Write one note. Returns the body, its problems, and the first try's problems."""
+    def problems_in(text: str) -> list[str]:
+        return check(text, plan["facts"], plan["required"], plan["unknowns"])
+
+    body = llm.invoke(build_prompt(plan)).content.strip()
+    problems = first = problems_in(body)
+    if first:  # one chance to fix it, and keep the better of the two
+        again = llm.invoke(build_retry(plan, body, first)).content.strip()
+        left = problems_in(again)
+        if len(left) < len(first):
+            body, problems = again, left
+    return body, problems, first
+
+
 def heading(line: dict, claim: dict, action: str) -> str:
     """The part with no writing in it, so code fills it in."""
     kind = "Appeal" if action == "appeal" else "Corrected claim"
@@ -156,13 +189,18 @@ def heading(line: dict, claim: dict, action: str) -> str:
     ])
 
 
-def pick_lines(triage: str | None) -> list[tuple[dict, str]]:
+def all_rows(*paths: Path) -> list[dict]:
+    """Rows from every file that exists, so saved drafts from either set can be read."""
+    return [row for path in paths if path.exists() for row in read_csv(path)]
+
+
+def pick_lines(triage: str | None, source: Path = LINES) -> list[tuple[dict, str]]:
     """Pair each line with the action to write for.
 
     With --triage, use the final action a person approved. Without it, use the
     test set's expected action, so a bad draft can't be blamed on a bad triage.
     """
-    lines = read_csv(LINES)
+    lines = read_csv(source)
     if triage:
         final = {(r["file"], r["line"]): r["final_action"] for r in read_csv(Path(triage))}
         pairs = [(l, final.get((l["file"], l["line"]), "")) for l in lines]
@@ -179,7 +217,7 @@ def print_kinds(problem_lists: list[list[str]]) -> None:
 
 def recheck(path: Path) -> None:
     """Score saved drafts with the current checker, so two runs can be compared fairly."""
-    lines = {(l["file"], l["line"]): l for l in read_csv(LINES)}
+    lines = {(l["file"], l["line"]): l for l in all_rows(LINES, FRESH_LINES)}
     found = []
     for row in read_csv(path):
         plan = plan_note(lines[(row["file"], row["line"])], row["action"])
@@ -194,24 +232,43 @@ def recheck(path: Path) -> None:
     print_kinds(found)
 
 
+def save(out: Path, model: str, rows: list[list], pages: list[str]) -> bool:
+    """Write everything drafted so far. False means the file is open in another program."""
+    try:
+        with out.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["file", "line", "reason_code", "action", "status", "problems",
+                             "first_try_problems", "tries", "seconds", "body"])
+            writer.writerows(rows)
+        out.with_suffix(".md").write_text(f"# Drafts from {model}\n\n" + "\n".join(pages), encoding="utf-8")
+        return True
+    except PermissionError:
+        print(f"      Couldn't save {out}. Is it open in Excel?")
+        return False
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="only draft the first N notes")
     parser.add_argument("--model", default=MODEL, help="Ollama model name")
     parser.add_argument("--triage", help="a triage_results file from agent.py")
+    parser.add_argument("--fresh", action="store_true", help="draft for the new claims in fresh_lines.csv")
     parser.add_argument("--recheck", help="score a saved drafts csv with today's checker, no model")
     args = parser.parse_args()
     if args.recheck:
         recheck(Path(args.recheck))
         return
-    tag = args.model.replace(":", "-")
+    tag = args.model.replace(":", "-") + ("_fresh" if args.fresh else "")
+    if args.fresh and not FRESH_LINES.exists():
+        raise SystemExit("No fresh_lines.csv found. Run make_fresh_lines.py first.")
 
     from langchain_ollama import ChatOllama  # here, so the tests run without Ollama
     llm = ChatOllama(model=args.model, temperature=0, reasoning=False, num_predict=300)
 
-    claims = {c["file"]: c for c in read_csv(CLAIMS)}
-    pairs = pick_lines(args.triage)[:args.limit]
+    claims = {c["file"]: c for c in read_csv(FRESH_CLAIMS if args.fresh else CLAIMS)}
+    pairs = pick_lines(args.triage, FRESH_LINES if args.fresh else LINES)[:args.limit]
     rows, pages, firsts, lasts = [], [], [], []
+    out = Path(f"drafts_{tag}.csv")
     for n, (line, action) in enumerate(pairs, 1):
         code = line["reason_codes"].split()[0]
         name = f"{line['file']} line {line['line']}"
@@ -221,13 +278,7 @@ def main() -> None:
             rows.append([line["file"], line["line"], code, action, "no template", "", "", 0, 0, ""])
             continue
         started = time.time()
-        body = llm.invoke(build_prompt(plan)).content.strip()
-        problems = first = check(body, plan["facts"], plan["required"], plan["unknowns"])
-        if first:  # one chance to fix it, and keep the better of the two
-            again = llm.invoke(build_retry(plan, body, first)).content.strip()
-            left = check(again, plan["facts"], plan["required"], plan["unknowns"])
-            if len(left) < len(first):
-                body, problems = again, left
+        body, problems, first = draft(llm, plan)
         seconds = round(time.time() - started, 1)
         firsts.append(first)
         lasts.append(problems)
@@ -241,14 +292,10 @@ def main() -> None:
         pages.append(f"## {name}: {code} {action}\n\n**Check: {status}**"
                      + "".join(f"\n- {p}" for p in problems)
                      + f"\n\n```\n{heading(line, claims[line['file']], action)}\n\n{body}\n```\n")
+        save(out, args.model, rows, pages)  # after every note, so a crash loses at most one
 
-    out = Path(f"drafts_{tag}.csv")
-    with out.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow(["file", "line", "reason_code", "action", "status", "problems",
-                         "first_try_problems", "tries", "seconds", "body"])
-        writer.writerows(rows)
-    out.with_suffix(".md").write_text(f"# Drafts from {args.model}\n\n" + "\n".join(pages), encoding="utf-8")
+    while not save(out, args.model, rows, pages):
+        input("Close it, then press Enter to try again. > ")
 
     passed_first, passed = sum(not p for p in firsts), sum(not p for p in lasts)
     print(f"\n{len(lasts)} notes drafted. {passed_first} passed on the first try, "
