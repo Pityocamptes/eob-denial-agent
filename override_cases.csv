@@ -1,0 +1,2 @@
+file,line,status,right_action,agent_action,reviewed,note,code,description,billed,reason_codes,dos,auth_on_file,service_urgent,original_submit_date,payer_filing_limit_days,original_paid,modifier_billed,modifier_expected,records_available,remark
+EOB_01_Acme.pdf,5,known_miss,correct_and_resubmit,human,2026-12-23,names start/end time,00811,"Anesthesia, lower GI endoscopy",2613.11,CO-16,09/04/2026,,,,,,AA,,,Anes time units cannot be determined - start/end time absent

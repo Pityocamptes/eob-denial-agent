@@ -42,10 +42,20 @@ Misses are scored two ways:
 - Any action is wrong, however good the accuracy is.
 - Accuracy is below the baseline, 129 of 130. Sending every line to a person has no wrong actions, but it fails here.
 - The answers don't cover all 130 test lines exactly once, so a short run can't pass.
+- A past override is missed again after it was fixed, or its claim line was changed in or dropped from the test set.
 
 `test_score.py` proves it by planting each failure. The push also runs `test_draft_checker.py` and `test_work_line.py`.
 
 GitHub can't run the local model, so it scores the saved answers in `model_answers_mimo-v2.6.csv`. After changing a prompt, a rule or the model, run `run_lines.py` again and push the new answers. Until then the gate is scoring the old ones.
+
+### Overrides become permanent test cases
+
+When a reviewer overrides the agent, `python add_cases.py` saves that line to `override_cases.csv` with the right action, the reviewer's note and its own copy of the facts.
+
+- A new case is a `known_miss`. Sending it to a person is allowed, but a wrong action fails the gate.
+- When a run gets it right, `python add_cases.py --fixed "file|line"` locks it. After that, even sending it to a person fails.
+
+The first case is `EOB_01_Acme.pdf|5`. The payer's remark names the start and end time, but the model says it names nothing. It is still a known miss.
 
 ## What the measurements changed
 
@@ -65,7 +75,7 @@ The reviewer judges against the same written policy, not their own knowledge, so
 - **Leave `human`** when deciding needs something not on the line (records, the original claim, an authorization).
 - **Skip** when unsure. A skip counts as `human`, not as approval.
 
-First run, mimo-v2.6 on 20 lines: 9 reviewed, 8 approved, 1 overridden (11% override rate). Results go to `triage_results_<model>.csv`, and each override is added to `overrides.csv` with a timestamp and the reviewer's note.
+First run, mimo-v2.6 on 20 lines: 9 reviewed, 8 approved, 1 overridden (11% override rate). Results go to `triage_results_<model>.csv`, and each override is added to `overrides.csv` with a timestamp and the reviewer's note. From there it becomes a [permanent test case](#overrides-become-permanent-test-cases).
 
 ## Writing the notes (draft_notes.py)
 
@@ -154,6 +164,7 @@ python score.py                          # scores the newest run
 python score.py model_answers_lfm3.csv   # scores a specific run (this one fails the gate)
 python test_score.py                     # plants failures to test the gate, no model needed
 python agent.py --limit 20               # triage, then review each model decision and human line
+python add_cases.py                      # turn new overrides into permanent test cases
 
 python test_draft_checker.py             # tests the checker, no model needed
 python draft_notes.py                    # writes all 41 notes from the templates
@@ -180,6 +191,7 @@ Each run saves to `model_answers_<model>.csv`, so runs of different models don't
 | `denial_test_lines.csv` | The 130-line test set with expected and acceptable actions |
 | `run_lines.py` | Rules, guardrail and model calls; writes one answer per line |
 | `score.py` | Accuracy by reason code, with safe misses and wrong actions counted separately. Exits 1 if the run fails the gate |
+| `add_cases.py`, `override_cases.csv` | Turns reviewed overrides into permanent test cases, and the cases so far |
 | `test_score.py` | Plants failures in a good run to test the gate |
 | `.github/workflows/gate.yml` | Runs the gate and the tests on every push |
 | `agent.py` | LangGraph version with a human review pause; writes `triage_results_<model>.csv` and `overrides.csv` |

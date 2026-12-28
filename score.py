@@ -7,12 +7,16 @@ the answer was human (a person looks at it) and "wrong" when it took the wrong
 action (costs money or an appeal window).
 
 The gate: exits 1 if any action is wrong, if accuracy is below the baseline, or
-if the answers don't cover every test line exactly once. Otherwise exits 0.
+if the answers don't cover every test line exactly once. It also fails if a case in
+override_cases.csv no longer matches the test set, or if a fixed one is missed
+again. Otherwise exits 0.
 """
 import csv
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+from add_cases import CASES, FROZEN, read
 
 KEY = Path("denial_test_lines.csv")
 # The best saved run, mimo-v2.6 with the guardrail. Raise it when a run beats it.
@@ -31,7 +35,7 @@ with KEY.open(newline="", encoding="utf-8") as f:
 
 totals = defaultdict(lambda: {"lines": 0, "correct": 0, "safe": 0, "wrong": 0})
 wrong_lines = []
-seen, repeated, unknown = set(), [], []
+seen, repeated, unknown, actions = set(), [], [], {}
 
 with ANSWERS.open(newline="", encoding="utf-8") as f:
     for ans in csv.DictReader(f):
@@ -40,6 +44,7 @@ with ANSWERS.open(newline="", encoding="utf-8") as f:
             (repeated if ref in seen else unknown).append("|".join(ref))
             continue
         seen.add(ref)
+        actions[ref] = ans["action"]
         exp = key[ref]
         ok = exp["acceptable_actions"].split("|")
         if ans["action"] in ok:
@@ -82,9 +87,33 @@ for problem, refs in (("with no answer", unanswered), ("answered twice", repeate
     if refs:
         failures.append(f"{len(refs)} line(s) {problem}, such as {refs[0]}")
 
+# Every override a person made is a permanent case. See add_cases.py.
+cases, statuses = read(CASES), defaultdict(int)
+if not cases:
+    failures.append(f"{CASES} is missing or empty, so past overrides aren't being tested")
+for ref, case in cases.items():
+    name, status = f"case {'|'.join(ref)}", case["status"]
+    statuses[status] += 1
+    if status not in ("known_miss", "fixed"):
+        failures.append(f"{name} has the status '{status}'. Use known_miss or fixed")
+    if ref not in key:
+        failures.append(f"{name} was dropped from the test set")
+        continue
+    changed = [k for k in FROZEN if case[k] != key[ref][k]]
+    if case["right_action"] not in key[ref]["acceptable_actions"].split("|"):
+        changed.append("acceptable_actions")
+    if changed:
+        failures.append(f"{name} was changed in the test set: {', '.join(changed)}")
+    if status == "fixed" and ref in actions and actions[ref] not in key[ref]["acceptable_actions"].split("|"):
+        failures.append(f"{name} was fixed, and is missed again: got {actions[ref]}, "
+                        f"expected {case['right_action']}")
+    if status == "known_miss" and actions.get(ref) == case["right_action"]:
+        print(f"\nThis run gets {name} right. To lock it: python add_cases.py --fixed \"{'|'.join(ref)}\"")
+
 if failures:
     print("\nGATE: FAIL")
     for failure in failures:
         print(f"  {failure}")
     sys.exit(1)
 print(f"\nGATE: PASS, {total['correct']} of {total['lines']} correct and 0 wrong actions")
+print(f"Override cases: {statuses['fixed']} fixed, {statuses['known_miss']} known miss")

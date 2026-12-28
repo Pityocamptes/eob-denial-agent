@@ -14,15 +14,16 @@ class Reply:
 
 
 class StandIn:
-    """Answers like a model that never makes a mistake, or always fails if broken."""
+    """Answers like a model that never makes a mistake, always fails if broken, or always
+    guesses appeal instead of saying a fact is missing."""
 
-    def __init__(self, line: dict, broken: bool = False):
-        self.line, self.broken = line, broken
+    def __init__(self, line: dict, broken: bool = False, guesses: bool = False):
+        self.line, self.broken, self.guesses = line, broken, guesses
 
     def invoke(self, prompt: str) -> Reply:
         if self.broken:
             raise ConnectionError("Ollama is not running")
-        action = self.line["expected_action"]
+        action = "appeal" if self.guesses else self.line["expected_action"]
         if "Remark:" in prompt:
             return Reply('{"field": null}' if action == "human" else '{"field": "the named field"}')
         if "triage denied" in prompt:
@@ -60,12 +61,18 @@ def main() -> None:
     line = next(l for l, action in pick_lines(None) if l["reason_codes"] == "CO-29")
     vague = next(l for l, action in pick_lines(None) if l["reason_codes"] == "CO-16")
     rule = next(l for l in lines if l["expected_action"] == "post")
+    auth = next(l for l in lines if l["reason_codes"] == "CO-197")
+    records = next(l for l in lines if l["reason_codes"] == "CO-50")
     cases = [
         ("a note that fails the check is flagged", run(vague, {"remark": "See attached letter re NPI"}),
          "success", "flagged"),
         ("Ollama down", run(vague, broken=True), "system_exception", None),
         ("Ollama down, but a rule decides", run(rule, broken=True), "success", "none"),
         ("Ollama down, but code writes the note", run(bundled, broken=True), "success", "routine"),
+        ("no authorization fact, and a model that guesses", run(auth, {"auth_on_file": ""}, guesses=True),
+         "business_exception", None),
+        ("no records fact, and a model that guesses", run(records, {"records_available": ""}, guesses=True),
+         "business_exception", None),
         ("no procedure code", run(line, {"code": ""}), "business_exception", None),
         ("no claim number", run(line, {"claim_number": None}), "business_exception", None),
         ("billed amount isn't a number", run(line, {"billed": "abc"}), "business_exception", None),
