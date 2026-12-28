@@ -58,16 +58,18 @@ def main() -> None:
             assert result["review"] == ("routine" if drafted or result["decided_by"] == "model" else "none"), result
     print(f"{len(lines)} lines: {dict(statuses)}")
 
-    line = next(l for l, action in pick_lines(None) if l["reason_codes"] == "CO-97")
+    bundled = next(l for l, action in pick_lines(None) if l["reason_codes"] == "CO-97")
+    line = next(l for l, action in pick_lines(None) if l["reason_codes"] == "CO-29")
     rule = next(l for l in lines if l["expected_action"] == "post")
     cases = [
         ("a bad note is a success, but flagged", run(line, bad_note=True), "success", "flagged"),
         ("Ollama down", run(line, broken=True), "system_exception", None),
         ("Ollama down, but a rule decides", run(rule, broken=True), "success", "none"),
+        ("Ollama down, but code writes the note", run(bundled, broken=True), "success", "routine"),
         ("no procedure code", run(line, {"code": ""}), "business_exception", None),
         ("no claim number", run(line, {"claim_number": None}), "business_exception", None),
         ("billed amount isn't a number", run(line, {"billed": "abc"}), "business_exception", None),
-        ("a modifier with no known meaning", run(line, {"modifier_billed": "QS", "modifier_expected": "QS"}),
+        ("a modifier with no known meaning", run(bundled, {"modifier_billed": "QS", "modifier_expected": "QS"}),
          "success", "flagged"),
         ("a date that can't be read", run(line, {"reason_codes": "CO-29", "original_submit_date": "soon",
                                                  "payer_filing_limit_days": "90"}), "business_exception", None),

@@ -1,7 +1,7 @@
 """Draft an appeal or correction note for each approved line, then check it.
 
-Code writes the heading, because it is all known facts. The model writes only
-the body, and only sees the facts the body needs (no patient name, member ID or
+Code writes the heading, because it is all known facts. It writes the whole CO-97
+note for the same reason. For the other codes the model writes the body, and only sees the facts the body needs (no patient name, member ID or
 claim number). Code then checks the body. If the check finds a problem, the model
 gets one chance to fix it. A draft that still has a problem is marked for a person.
 
@@ -91,14 +91,15 @@ def read_csv(path: Path) -> list[dict]:
 
 
 def plan_note(line: dict, action: str) -> dict | None:
-    """Decide what the note must say. None means there is no template for this case.
+    """Decide what the note must say. None means there is no plan for this case.
 
     required: values the body has to contain.   unknowns: things only a person knows.
+    body: the finished text, when code knows every fact and no model is needed.
     """
     code = line["reason_codes"].split()[0] if line["reason_codes"] else ""
     facts = {"note_type": "appeal" if action == "appeal" else "corrected claim",
              "denial_code": code, "procedure": f"{line['code']} {line['description']}"}
-    required, unknowns = [code, line["code"]], []
+    required, unknowns, body = [code, line["code"]], [], ""
 
     if code == "CO-97" and {line["modifier_billed"], line["modifier_expected"]} <= MODIFIER_MEANINGS.keys():
         facts["modifier_billed"] = line["modifier_billed"]
@@ -107,12 +108,21 @@ def plan_note(line: dict, action: str) -> dict | None:
         if action == "appeal":
             purpose = ("Appeal the bundling denial. The modifier that was billed is correct, "
                        "so the line should be paid separately.")
+            body = (f"We are appealing the {code} denial of procedure {facts['procedure']}. "
+                    f"The line was billed with modifier {line['modifier_billed']}, meaning "
+                    f"{facts['modifier_billed_meaning']}. That modifier is correct, so the line should be paid "
+                    "separately. Please reprocess it.")
         else:
             facts["modifier_correct"] = line["modifier_expected"]
             facts["modifier_correct_meaning"] = MODIFIER_MEANINGS[line["modifier_expected"]]
             required.append(line["modifier_expected"])
             purpose = ("Submit a corrected claim. The wrong modifier was billed, "
                        "and the line now has the correct one.")
+            body = (f"This is a corrected claim for procedure {facts['procedure']}, which was denied with code {code}. "
+                    f"The line was billed with modifier {line['modifier_billed']}, meaning "
+                    f"{facts['modifier_billed_meaning']}. The correct modifier is {line['modifier_expected']}, meaning "
+                    f"{facts['modifier_correct_meaning']}. Please process the line with modifier "
+                    f"{line['modifier_expected']}.")
     elif code == "CO-29" and action == "appeal" and line["original_submit_date"]:
         sent = datetime.strptime(line["original_submit_date"], "%m/%d/%Y")
         days = (sent - datetime.strptime(line["dos"], "%m/%d/%Y")).days  # code does the math
@@ -141,7 +151,7 @@ def plan_note(line: dict, action: str) -> dict | None:
         purpose = "Submit a corrected claim that fixes the item named in the payer's remark."
     else:
         return None
-    return {"purpose": purpose, "facts": facts, "required": required, "unknowns": unknowns}
+    return {"purpose": purpose, "facts": facts, "required": required, "unknowns": unknowns, "body": body}
 
 
 def build_prompt(plan: dict) -> str:
@@ -165,6 +175,9 @@ def draft(llm, plan: dict) -> tuple[str, list[str], list[str]]:
     def problems_in(text: str) -> list[str]:
         return check(text, plan["facts"], plan["required"], plan["unknowns"])
 
+    if plan["body"]:  # code wrote it. Check it anyway, in case the template is ever changed
+        problems = problems_in(plan["body"])
+        return plan["body"], problems, problems
     body = llm.invoke(build_prompt(plan)).content.strip()
     problems = first = problems_in(body)
     if first:  # one chance to fix it, and keep the better of the two
@@ -173,6 +186,11 @@ def draft(llm, plan: dict) -> tuple[str, list[str], list[str]]:
         if len(left) < len(first):
             body, problems = again, left
     return body, problems, first
+
+
+def model_tries(plan: dict, first: list[str]) -> int:
+    """How many times the model wrote the note. 0 means code wrote it."""
+    return 0 if plan["body"] else 2 if first else 1
 
 
 def heading(line: dict, claim: dict, action: str) -> str:
@@ -288,7 +306,7 @@ def main() -> None:
         for problem in problems:
             print(f"      {problem}")
         rows.append([line["file"], line["line"], code, action, status, "; ".join(problems),
-                     "; ".join(first), 2 if first else 1, seconds, body])
+                     "; ".join(first), model_tries(plan, first), seconds, body])
         pages.append(f"## {name}: {code} {action}\n\n**Check: {status}**"
                      + "".join(f"\n- {p}" for p in problems)
                      + f"\n\n```\n{heading(line, claims[line['file']], action)}\n\n{body}\n```\n")

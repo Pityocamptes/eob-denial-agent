@@ -58,12 +58,15 @@ First run, mimo-v2.6 on 20 lines: 9 reviewed, 8 approved, 1 overridden (11% over
 For each line marked `appeal` or `correct_and_resubmit`:
 
 1. **Code picks the facts.** It decides what the note must say and which items only a person would know, and it does any date math.
-2. **The model writes the body.** It sees only those facts, never the patient name, member ID or claim number. Code writes the heading.
-3. **Code checks the draft.** Every number, date, code and modifier has to match a fact, and unknowns have to be marked `[FILL IN]`.
-4. **One retry.** If the check fails, the model is told what was wrong and tries once more. If it still fails, the note is flagged.
-5. **A person reads every note** with `review_drafts.py`, including the ones that passed.
+2. **Code writes CO-97 notes from a template,** because every fact in them is already known. The model isn't called.
+3. **The model writes the body for every other code.** It sees only those facts, never the patient name, member ID or claim number. Code writes the heading.
+4. **Code checks the draft,** whoever wrote it. Every number, date, code and modifier has to match a fact, and unknowns have to be marked `[FILL IN]`.
+5. **One retry.** If the check fails on a note from the model, it is told what was wrong and tries once more. If it still fails, the note is flagged.
+6. **A person reads every note** with `review_drafts.py`, including the ones that passed.
 
-Results with mimo-v2.6, all scored with the current checker:
+### Why CO-97 has a template
+
+The first three runs let the model write every note. This is how it did with mimo-v2.6, scored with the current checker:
 
 | Run | Notes | Passed first try | Passed after one retry |
 |---|---|---|---|
@@ -90,8 +93,18 @@ The checker found no invented numbers, dates, codes or modifiers in any run.
 - **Giving the model the real definitions worked.** The earlier runs made up reasons for modifiers. This one didn't.
 - **The new blind spot is the denial code.** A payer would probably still understand those 9 notes, but they are wrong, and the checker only confirms that the code appears somewhere. One of the three flagged notes makes the same mistake, which isn't what it was flagged for.
 - **The false alarms come from sentence shape.** All three give the correct meaning, but in a sentence that also mentions the denial or the replacement modifier.
-- **CO-97 caused all 3 flags and all 8 retries.** Every fact in those notes is already known, so a template can write them without the model.
+- **CO-97 caused all 3 flags and all 8 retries.** The other 16 notes all passed on the first try.
 - **Two of the prompt's own claims need a person's eye.** It tells the model that there was no authorization *because* the service was urgent, and that an authorization on file was not on the claim. The line's facts don't say either.
+
+A run of the sample EOBs through [Power Automate](https://github.com/Pityocamptes/powerautomate-eob-denials) settled it. Of 13 CO-97 notes, the checker held one back for the made-up word "nonphysiciary", and three that passed still read badly.
+
+| CO-97 notes, both test sets | Model | Template |
+|---|---|---|
+| Notes | 44 | 44 |
+| Passed the checker | 37 | 44 |
+| Average time to write | 28 seconds | no model call |
+
+The template says which modifier was billed, what it officially means, and either that it is correct or what the right one is. A test checks all 44 notes. The prompt for the other codes hasn't changed, so their results above still stand.
 
 What the earlier runs taught the checker:
 
@@ -100,9 +113,9 @@ What the earlier runs taught the checker:
 
 `test_draft_checker.py` plants 1,172 errors in 81 correct notes. The checker catches all of them with no false alarms, but those are the kinds of error it was built for.
 
-## Running it as a robot (UiPath)
+## Running it as a robot (UiPath or Power Automate)
 
-`work_line.py` works one claim line from a JSON file and writes a JSON result, so any robot can call it. The UiPath side is in [uipath-eob-denial-automation](https://github.com/Pityocamptes/uipath-eob-denial-automation), with three projects that extract the EOBs, load an Orchestrator queue, and work the queue.
+`work_line.py` works one claim line from a JSON file and writes a JSON result, so any robot can call it. The UiPath side is in [uipath-eob-denial-automation](https://github.com/Pityocamptes/uipath-eob-denial-automation), with a dispatcher, a performer and a reporter. The Power Automate Desktop version is in [powerautomate-eob-denials](https://github.com/Pityocamptes/powerautomate-eob-denials).
 
 ## Running it
 
@@ -149,7 +162,7 @@ Each run saves to `model_answers_<model>.csv`, so runs of different models don't
 | `run_lines.py` | Rules, guardrail and model calls; writes one answer per line |
 | `score.py` | Accuracy by reason code, with safe misses and wrong actions counted separately |
 | `agent.py` | LangGraph version with a human review pause; writes `triage_results_<model>.csv` and `overrides.csv` |
-| `draft_notes.py` | Drafts the notes, checks them, and retries once; writes `drafts_<model>.csv` and `.md` |
+| `draft_notes.py` | Writes CO-97 notes from a template, has the model draft the rest, checks them all, and retries once; writes `drafts_<model>.csv` and `.md` |
 | `draft_checker.py` | Compares a draft with its facts. Plain code, no model |
 | `test_draft_checker.py` | Plants errors in correct notes to test the checker |
 | `review_drafts.py` | Approve, edit, fill in or reject each note |
@@ -163,6 +176,7 @@ Each run saves to `model_answers_<model>.csv`, so runs of different models don't
 - The test set is generated from the same policy the rules use, so 100% on rule lines shows the code matches the policy, not that the policy is right for a real payer.
 - One policy branch has no triage test line: CO-197 with no authorization on an urgent service. The fresh set covers it for drafting only.
 - The fresh set has now been read, so it can only be a fair test once. The next prompt change needs new claims from a different seed.
+- **The sample EOBs only contain CO-97 denials,** so working them no longer calls the model. The 49 generated denials cover the codes that do.
 - 24 of the 40 fresh notes are CO-97. The other four codes have 4 notes each, too few to score separately.
 - 16 CO-16 remarks is a small sample. Real payer text varies far more.
 - The policy is simplified for testing and is not billing advice.
@@ -170,7 +184,6 @@ Each run saves to `model_answers_<model>.csv`, so runs of different models don't
 
 ## Next
 
-- Write CO-97 notes from a template instead of the model.
 - Teach the checker to catch a denial code used as a line name or described as denied, then test on new claims.
 - A triage test line for CO-197 with an urgent service.
 - A policy rule for CO-4 (procedure code inconsistent with modifier).

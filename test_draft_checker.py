@@ -2,7 +2,8 @@
 
 Usage:  python test_draft_checker.py
 Builds one correct note for every appeal and correction in both test sets. The
-checker must pass each one, then catch every error planted in it.
+checker must pass each one, then catch every error planted in it. It must also
+pass every note that code writes from a template.
 """
 from collections import defaultdict
 
@@ -63,13 +64,16 @@ def plants(body: str, plan: dict):
 
 
 def main() -> None:
-    notes = false_alarms = 0
+    notes = templates = false_alarms = 0
     caught, planted = defaultdict(int), defaultdict(int)
     pairs = pick_lines(None) + (pick_lines(None, FRESH_LINES) if FRESH_LINES.exists() else [])
     for line, action in pairs:
         plan = plan_note(line, action)
         assert plan, f"no template for {line['file']} line {line['line']}"
         args = plan["facts"], plan["required"], plan["unknowns"]
+        if plan["body"]:
+            templates += 1
+            assert not check(plan["body"], *args), (plan["body"], check(plan["body"], *args))
         body = good_body(plan)
         notes += 1
         problems = check(body, *args)
@@ -82,6 +86,7 @@ def main() -> None:
             # Count only alarms the good note didn't already set off.
             caught[kind] += bool(set(check(bad, *args)) - set(problems))
 
+    print(f"{templates} notes written by code, all pass")
     print(f"{notes} good notes, {false_alarms} false alarms\n")
     for kind in planted:
         print(f"  {kind:28}{caught[kind]:>4} of {planted[kind]} caught")

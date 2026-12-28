@@ -56,7 +56,7 @@ def clean(item: dict) -> dict:
 
 def work(item: dict, get_llm) -> dict:
     """Work one line. get_llm is only called if the model is needed."""
-    from draft_notes import DRAFTED, draft, heading, plan_note
+    from draft_notes import DRAFTED, draft, heading, model_tries, plan_note
     from run_lines import decide
 
     line = clean(item)
@@ -84,7 +84,7 @@ def work(item: dict, get_llm) -> dict:
             result["review_reasons"].append("No template for this note, so a person has to write it")
             return result
         body, problems, first = draft(get_llm(300), plan)
-        result.update(note_heading=heading(line, line, answer["action"]), note_body=body, tries=2 if first else 1,
+        result.update(note_heading=heading(line, line, answer["action"]), note_body=body, tries=model_tries(plan, first),
                       review="flagged" if problems else "routine")
         result["review_reasons"] += problems or ["A person reads every note before it goes out"]
     return result
