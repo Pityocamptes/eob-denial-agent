@@ -1,4 +1,4 @@
-"""Work one denied claim line: decide the action, draft the note, check it.
+"""Work one denied claim line: decide the action, write the note, check it.
 
 This is the part a robot calls. UiPath or Power Automate writes one line to a
 JSON file, runs this, and reads the result file.
@@ -56,7 +56,7 @@ def clean(item: dict) -> dict:
 
 def work(item: dict, get_llm) -> dict:
     """Work one line. get_llm is only called if the model is needed."""
-    from draft_notes import DRAFTED, draft, heading, model_tries, plan_note
+    from draft_notes import DRAFTED, heading, plan_note, problems_in
     from run_lines import decide
 
     line = clean(item)
@@ -67,7 +67,7 @@ def work(item: dict, get_llm) -> dict:
         raise BusinessError(f"Can't read a value on the claim line: {error}") from error
     result = {"status": "success", "action": answer["action"], "decided_by": decided_by,
               "reason": answer.get("reason", ""), "review": "none", "review_reasons": [],
-              "note_heading": "", "note_body": "", "tries": 0}
+              "note_heading": "", "note_body": ""}
     if answer["action"] == "human":
         raise BusinessError(result["reason"] or "Needs a person to decide")
     if decided_by == "model":
@@ -83,8 +83,8 @@ def work(item: dict, get_llm) -> dict:
             result["review"] = "flagged"
             result["review_reasons"].append("No template for this note, so a person has to write it")
             return result
-        body, problems, first = draft(get_llm(300), plan)
-        result.update(note_heading=heading(line, line, answer["action"]), note_body=body, tries=model_tries(plan, first),
+        problems = problems_in(plan["body"], plan)
+        result.update(note_heading=heading(line, line, answer["action"]), note_body=plan["body"],
                       review="flagged" if problems else "routine")
         result["review_reasons"] += problems or ["A person reads every note before it goes out"]
     return result

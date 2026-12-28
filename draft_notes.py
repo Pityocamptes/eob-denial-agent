@@ -1,21 +1,25 @@
-"""Draft an appeal or correction note for each approved line, then check it.
+"""Write an appeal or correction note for each approved line, then check it.
 
-Code writes the heading, because it is all known facts. It writes the whole CO-97
-note for the same reason. For the other codes the model writes the body, and only sees the facts the body needs (no patient name, member ID or
-claim number). Code then checks the body. If the check finds a problem, the model
-gets one chance to fix it. A draft that still has a problem is marked for a person.
+Code writes the whole note from known facts, with a [FILL IN: ...] blank for each thing
+only a person would know. Code then checks it, and a person reads it before it goes out.
+
+The model used to write the body. --by-model still does that, so the results in the
+README can be reproduced. It only sees the facts the body needs (no patient name,
+member ID or claim number), and gets one chance to fix what the check finds.
 
 Usage (PowerShell, in your project folder with the venv active):
-    python draft_notes.py --limit 5       # try 5 notes first
     python draft_notes.py                 # every appeal and correction in the test set
     python draft_notes.py --triage triage_results_mimo-v2.6.csv
                                           # only lines you approved in agent.py
-    python draft_notes.py --model lfm3    # any model from `ollama list`
+    python draft_notes.py --fresh         # the 40 claims from make_fresh_lines.py
+    python draft_notes.py --by-model --limit 5
+                                          # have the model write 5 notes instead
+    python draft_notes.py --by-model --model lfm3   # any model from `ollama list`
     python draft_notes.py --recheck drafts_first_run.csv
-                                          # run today's checker on saved drafts, no model
-    python draft_notes.py --fresh         # 40 new claims the prompt was never tuned on
+                                          # run today's checker on saved drafts
 
-Writes drafts_<model>.md (to read) and drafts_<model>.csv (one row per note).
+Writes drafts_template.md (to read) and drafts_template.csv (one row per note).
+With --by-model, the model's name takes the place of "template".
 """
 import argparse
 import csv
@@ -91,67 +95,83 @@ def read_csv(path: Path) -> list[dict]:
 
 
 def plan_note(line: dict, action: str) -> dict | None:
-    """Decide what the note must say. None means there is no plan for this case.
+    """Decide what the note must say, and write it. None means there is no template for this case.
 
     required: values the body has to contain.   unknowns: things only a person knows.
-    body: the finished text, when code knows every fact and no model is needed.
+    body: the finished text. It says only what the facts say, with a blank for each unknown.
+    purpose: only used in the prompt, when the model writes the note instead (--by-model).
     """
     code = line["reason_codes"].split()[0] if line["reason_codes"] else ""
+    procedure = f"{line['code']} {line['description']}"
     facts = {"note_type": "appeal" if action == "appeal" else "corrected claim",
-             "denial_code": code, "procedure": f"{line['code']} {line['description']}"}
-    required, unknowns, body = [code, line["code"]], [], ""
+             "denial_code": code, "procedure": procedure}
+    required, unknowns = [code, line["code"]], []
+    if action == "appeal":
+        opening, closing = f"We are appealing the {code} denial of procedure {procedure}.", "Please reprocess the line."
+    else:
+        opening = f"This is a corrected claim for procedure {procedure}, which was denied with code {code}."
+        closing = "Please process the line."
 
     if code == "CO-97" and {line["modifier_billed"], line["modifier_expected"]} <= MODIFIER_MEANINGS.keys():
-        facts["modifier_billed"] = line["modifier_billed"]
-        facts["modifier_billed_meaning"] = MODIFIER_MEANINGS[line["modifier_billed"]]
-        required.append(line["modifier_billed"])
+        billed, correct = line["modifier_billed"], line["modifier_expected"]
+        facts.update(modifier_billed=billed, modifier_billed_meaning=MODIFIER_MEANINGS[billed])
+        required.append(billed)
+        details = f"The line was billed with modifier {billed}, meaning {MODIFIER_MEANINGS[billed]}."
         if action == "appeal":
             purpose = ("Appeal the bundling denial. The modifier that was billed is correct, "
                        "so the line should be paid separately.")
-            body = (f"We are appealing the {code} denial of procedure {facts['procedure']}. "
-                    f"The line was billed with modifier {line['modifier_billed']}, meaning "
-                    f"{facts['modifier_billed_meaning']}. That modifier is correct, so the line should be paid "
-                    "separately. Please reprocess it.")
+            details += " That modifier is correct, so the line should be paid separately."
+            closing = "Please reprocess it."
         else:
-            facts["modifier_correct"] = line["modifier_expected"]
-            facts["modifier_correct_meaning"] = MODIFIER_MEANINGS[line["modifier_expected"]]
-            required.append(line["modifier_expected"])
+            facts.update(modifier_correct=correct, modifier_correct_meaning=MODIFIER_MEANINGS[correct])
+            required.append(correct)
             purpose = ("Submit a corrected claim. The wrong modifier was billed, "
                        "and the line now has the correct one.")
-            body = (f"This is a corrected claim for procedure {facts['procedure']}, which was denied with code {code}. "
-                    f"The line was billed with modifier {line['modifier_billed']}, meaning "
-                    f"{facts['modifier_billed_meaning']}. The correct modifier is {line['modifier_expected']}, meaning "
-                    f"{facts['modifier_correct_meaning']}. Please process the line with modifier "
-                    f"{line['modifier_expected']}.")
+            details += f" The correct modifier is {correct}, meaning {MODIFIER_MEANINGS[correct]}."
+            closing = f"Please process the line with modifier {correct}."
     elif code == "CO-29" and action == "appeal" and line["original_submit_date"]:
-        sent = datetime.strptime(line["original_submit_date"], "%m/%d/%Y")
-        days = (sent - datetime.strptime(line["dos"], "%m/%d/%Y")).days  # code does the math
-        facts.update(date_of_service=line["dos"], claim_submitted=line["original_submit_date"],
-                     days_from_service_to_submission=days,
-                     filing_limit_days=line["payer_filing_limit_days"])
-        required += [line["dos"], line["original_submit_date"], str(days), line["payer_filing_limit_days"]]
+        sent, limit = line["original_submit_date"], line["payer_filing_limit_days"]
+        days = (datetime.strptime(sent, "%m/%d/%Y") - datetime.strptime(line["dos"], "%m/%d/%Y")).days
+        facts.update(date_of_service=line["dos"], claim_submitted=sent,
+                     days_from_service_to_submission=days, filing_limit_days=limit)
+        required += [line["dos"], sent, str(days), limit]
         unknowns = ["proof of submission"]
         purpose = "Appeal the timely filing denial. The claim was submitted within the filing limit."
+        details = (f"The date of service was {line['dos']} and the claim was submitted on {sent}, {days} "
+                   f"day{'' if days == 1 else 's'} later. That is within the {limit}-day filing limit. "
+                   "The proof of submission is [FILL IN: proof of submission].")
     elif code == "CO-197" and line["auth_on_file"] == "yes":
         facts["authorization_on_file"] = "yes"
         unknowns = ["authorization number"]
         purpose = "Ask the payer to process the line. An authorization is on file but was not on the claim."
+        details = "An authorization is on file. The authorization number is [FILL IN: authorization number]."
     elif code == "CO-197" and action == "appeal" and line["service_urgent"] == "yes":
         facts.update(authorization_on_file="no", service_was_urgent="yes")
         unknowns = ["clinical reason the service was urgent"]
         purpose = ("Appeal the authorization denial. There was no authorization because the service was "
                    "urgent. Say so openly.")
+        details = ("There is no authorization on file, and the service was urgent. The clinical reason the service "
+                   "was urgent is [FILL IN: clinical reason the service was urgent].")
     elif code == "CO-50" and action == "appeal" and line["records_available"] == "yes":
         facts["medical_records_available"] = "yes"
         unknowns = ["clinical reason the service was necessary"]
         purpose = "Appeal the medical necessity denial. Medical records are available to support it."
+        details = ("Medical records are available to support the service. The clinical reason the service was "
+                   "necessary is [FILL IN: clinical reason the service was necessary].")
     elif code == "CO-16" and action == "correct_and_resubmit" and line["remark"]:
         facts["payer_remark"] = line["remark"]
         unknowns = ["corrected information"]
         purpose = "Submit a corrected claim that fixes the item named in the payer's remark."
+        details = (f"Your remark was: \"{line['remark'].rstrip(' .')}.\" "
+                   "The corrected information is [FILL IN: corrected information].")
     else:
         return None
-    return {"purpose": purpose, "facts": facts, "required": required, "unknowns": unknowns, "body": body}
+    return {"purpose": purpose, "facts": facts, "required": required, "unknowns": unknowns,
+            "body": f"{opening} {details} {closing}"}
+
+
+def problems_in(body: str, plan: dict) -> list[str]:
+    return check(body, plan["facts"], plan["required"], plan["unknowns"])
 
 
 def build_prompt(plan: dict) -> str:
@@ -171,26 +191,15 @@ def build_retry(plan: dict, body: str, problems: list[str]) -> str:
 
 
 def draft(llm, plan: dict) -> tuple[str, list[str], list[str]]:
-    """Write one note. Returns the body, its problems, and the first try's problems."""
-    def problems_in(text: str) -> list[str]:
-        return check(text, plan["facts"], plan["required"], plan["unknowns"])
-
-    if plan["body"]:  # code wrote it. Check it anyway, in case the template is ever changed
-        problems = problems_in(plan["body"])
-        return plan["body"], problems, problems
+    """Have the model write one note. Returns the body, its problems, and the first try's problems."""
     body = llm.invoke(build_prompt(plan)).content.strip()
-    problems = first = problems_in(body)
+    problems = first = problems_in(body, plan)
     if first:  # one chance to fix it, and keep the better of the two
         again = llm.invoke(build_retry(plan, body, first)).content.strip()
-        left = problems_in(again)
+        left = problems_in(again, plan)
         if len(left) < len(first):
             body, problems = again, left
     return body, problems, first
-
-
-def model_tries(plan: dict, first: list[str]) -> int:
-    """How many times the model wrote the note. 0 means code wrote it."""
-    return 0 if plan["body"] else 2 if first else 1
 
 
 def heading(line: dict, claim: dict, action: str) -> str:
@@ -241,7 +250,7 @@ def recheck(path: Path) -> None:
         plan = plan_note(lines[(row["file"], row["line"])], row["action"])
         if plan is None:
             continue
-        found.append(check(row["body"], plan["facts"], plan["required"], plan["unknowns"]))
+        found.append(problems_in(row["body"], plan))
         if found[-1]:
             print(f"{row['file']} line {row['line']}: {row['reason_code']} {row['action']}")
             for problem in found[-1]:
@@ -268,7 +277,8 @@ def save(out: Path, model: str, rows: list[list], pages: list[str]) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="only draft the first N notes")
-    parser.add_argument("--model", default=MODEL, help="Ollama model name")
+    parser.add_argument("--by-model", action="store_true", help="have the model write the notes, not the templates")
+    parser.add_argument("--model", default=MODEL, help="Ollama model name, for --by-model")
     parser.add_argument("--triage", help="a triage_results file from agent.py")
     parser.add_argument("--fresh", action="store_true", help="draft for the new claims in fresh_lines.csv")
     parser.add_argument("--recheck", help="score a saved drafts csv with today's checker, no model")
@@ -276,12 +286,15 @@ def main() -> None:
     if args.recheck:
         recheck(Path(args.recheck))
         return
-    tag = args.model.replace(":", "-") + ("_fresh" if args.fresh else "")
+    writer = args.model if args.by_model else "template"
+    tag = writer.replace(":", "-") + ("_fresh" if args.fresh else "")
     if args.fresh and not FRESH_LINES.exists():
         raise SystemExit("No fresh_lines.csv found. Run make_fresh_lines.py first.")
 
-    from langchain_ollama import ChatOllama  # here, so the tests run without Ollama
-    llm = ChatOllama(model=args.model, temperature=0, reasoning=False, num_predict=300)
+    llm = None
+    if args.by_model:
+        from langchain_ollama import ChatOllama  # here, because the templates don't need it
+        llm = ChatOllama(model=args.model, temperature=0, reasoning=False, num_predict=300)
 
     claims = {c["file"]: c for c in read_csv(FRESH_CLAIMS if args.fresh else CLAIMS)}
     pairs = pick_lines(args.triage, FRESH_LINES if args.fresh else LINES)[:args.limit]
@@ -296,7 +309,11 @@ def main() -> None:
             rows.append([line["file"], line["line"], code, action, "no template", "", "", 0, 0, ""])
             continue
         started = time.time()
-        body, problems, first = draft(llm, plan)
+        if llm:
+            body, problems, first = draft(llm, plan)
+        else:
+            body = plan["body"]
+            problems = first = problems_in(body, plan)
         seconds = round(time.time() - started, 1)
         firsts.append(first)
         lasts.append(problems)
@@ -306,18 +323,18 @@ def main() -> None:
         for problem in problems:
             print(f"      {problem}")
         rows.append([line["file"], line["line"], code, action, status, "; ".join(problems),
-                     "; ".join(first), model_tries(plan, first), seconds, body])
+                     "; ".join(first), (2 if first else 1) if llm else 0, seconds, body])
         pages.append(f"## {name}: {code} {action}\n\n**Check: {status}**"
                      + "".join(f"\n- {p}" for p in problems)
                      + f"\n\n```\n{heading(line, claims[line['file']], action)}\n\n{body}\n```\n")
-        save(out, args.model, rows, pages)  # after every note, so a crash loses at most one
+        save(out, writer, rows, pages)  # after every note, so a crash loses at most one
 
-    while not save(out, args.model, rows, pages):
+    while not save(out, writer, rows, pages):
         input("Close it, then press Enter to try again. > ")
 
     passed_first, passed = sum(not p for p in firsts), sum(not p for p in lasts)
-    print(f"\n{len(lasts)} notes drafted. {passed_first} passed on the first try, "
-          f"{passed} after one retry. {len(lasts) - passed} need a person.")
+    retry = f"{passed_first} passed on the first try, {passed} after one retry." if llm else f"{passed} passed."
+    print(f"\n{len(lasts)} notes written. {retry} {len(lasts) - passed} need a person.")
     print("Problems left:")
     print_kinds(lasts)
     print(f"Read them in {out.with_suffix('.md')}. Passing the check does not mean ready to send.")

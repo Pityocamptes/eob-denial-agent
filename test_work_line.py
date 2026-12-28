@@ -4,8 +4,7 @@ Usage:  python test_work_line.py
 """
 from collections import Counter
 
-from draft_notes import FRESH_LINES, LINES, all_rows, pick_lines, plan_note
-from test_draft_checker import good_body
+from draft_notes import FRESH_LINES, LINES, all_rows, pick_lines
 from work_line import BusinessError, sample, work
 
 
@@ -17,8 +16,8 @@ class Reply:
 class StandIn:
     """Answers like a model that never makes a mistake, or always fails if broken."""
 
-    def __init__(self, line: dict, broken: bool = False, bad_note: bool = False):
-        self.line, self.broken, self.bad_note = line, broken, bad_note
+    def __init__(self, line: dict, broken: bool = False):
+        self.line, self.broken = line, broken
 
     def invoke(self, prompt: str) -> Reply:
         if self.broken:
@@ -28,8 +27,7 @@ class StandIn:
             return Reply('{"field": null}' if action == "human" else '{"field": "the named field"}')
         if "triage denied" in prompt:
             return Reply(f'{{"action": "{action}", "reason": "test"}}')
-        body = good_body(plan_note(self.line, action))
-        return Reply(body + (" The balance due is $412.50." if self.bad_note else ""))
+        raise AssertionError(f"The model should only be asked to decide: {prompt}")
 
 
 def run(line: dict, changes: dict | None = None, **kind) -> tuple[str, dict]:
@@ -60,10 +58,12 @@ def main() -> None:
 
     bundled = next(l for l, action in pick_lines(None) if l["reason_codes"] == "CO-97")
     line = next(l for l, action in pick_lines(None) if l["reason_codes"] == "CO-29")
+    vague = next(l for l, action in pick_lines(None) if l["reason_codes"] == "CO-16")
     rule = next(l for l in lines if l["expected_action"] == "post")
     cases = [
-        ("a bad note is a success, but flagged", run(line, bad_note=True), "success", "flagged"),
-        ("Ollama down", run(line, broken=True), "system_exception", None),
+        ("a note that fails the check is flagged", run(vague, {"remark": "See attached letter re NPI"}),
+         "success", "flagged"),
+        ("Ollama down", run(vague, broken=True), "system_exception", None),
         ("Ollama down, but a rule decides", run(rule, broken=True), "success", "none"),
         ("Ollama down, but code writes the note", run(bundled, broken=True), "success", "routine"),
         ("no procedure code", run(line, {"code": ""}), "business_exception", None),

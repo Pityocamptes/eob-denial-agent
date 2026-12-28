@@ -71,9 +71,8 @@ def main() -> None:
         plan = plan_note(line, action)
         assert plan, f"no template for {line['file']} line {line['line']}"
         args = plan["facts"], plan["required"], plan["unknowns"]
-        if plan["body"]:
-            templates += 1
-            assert not check(plan["body"], *args), (plan["body"], check(plan["body"], *args))
+        templates += 1
+        assert not check(plan["body"], *args), (plan["body"], check(plan["body"], *args))
         body = good_body(plan)
         notes += 1
         problems = check(body, *args)
