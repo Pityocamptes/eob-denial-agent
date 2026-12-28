@@ -1,5 +1,7 @@
 # EOB Denial Triage Agent
 
+[![Gate](https://github.com/Pityocamptes/eob-denial-agent/actions/workflows/gate.yml/badge.svg)](https://github.com/Pityocamptes/eob-denial-agent/actions/workflows/gate.yml)
+
 Triages denied claim lines from Explanation of Benefits (EOB) files: rules decide what code can decide, a local LLM handles the judgment calls, and anything uncertain goes to a person. For lines worth pursuing, code writes the appeal or correction note from templates, and a person reads it before it goes out.
 
 It runs fully offline with [Ollama](https://ollama.com), so no claim data leaves the machine. All data in this repo is fake.
@@ -32,6 +34,18 @@ Misses are scored two ways:
 
 - **Safe miss:** the agent sent a line to a person when it could have acted. That costs review time.
 - **Wrong action:** the agent took the wrong action. That costs money or an appeal window, so this is the number that has to be zero.
+
+## The gate
+
+`score.py` exits 1 if any of these is true, and GitHub Actions runs it on every push:
+
+- Any action is wrong, however good the accuracy is.
+- Accuracy is below the baseline, 129 of 130. Sending every line to a person has no wrong actions, but it fails here.
+- The answers don't cover all 130 test lines exactly once, so a short run can't pass.
+
+`test_score.py` proves it by planting each failure. The push also runs `test_draft_checker.py` and `test_work_line.py`.
+
+GitHub can't run the local model, so it scores the saved answers in `model_answers_mimo-v2.6.csv`. After changing a prompt, a rule or the model, run `run_lines.py` again and push the new answers. Until then the gate is scoring the old ones.
 
 ## What the measurements changed
 
@@ -137,7 +151,8 @@ python run_lines.py                      # mimo-v2.6 by default
 python run_lines.py --model lfm3         # any model from `ollama list`
 python run_lines.py --limit 20           # first 20 lines only
 python score.py                          # scores the newest run
-python score.py model_answers_lfm3.csv   # scores a specific run
+python score.py model_answers_lfm3.csv   # scores a specific run (this one fails the gate)
+python test_score.py                     # plants failures to test the gate, no model needed
 python agent.py --limit 20               # triage, then review each model decision and human line
 
 python test_draft_checker.py             # tests the checker, no model needed
@@ -164,7 +179,9 @@ Each run saves to `model_answers_<model>.csv`, so runs of different models don't
 | `make_denial_data.py` | Adds denial lines and facts, and writes the expected answer for each line |
 | `denial_test_lines.csv` | The 130-line test set with expected and acceptable actions |
 | `run_lines.py` | Rules, guardrail and model calls; writes one answer per line |
-| `score.py` | Accuracy by reason code, with safe misses and wrong actions counted separately |
+| `score.py` | Accuracy by reason code, with safe misses and wrong actions counted separately. Exits 1 if the run fails the gate |
+| `test_score.py` | Plants failures in a good run to test the gate |
+| `.github/workflows/gate.yml` | Runs the gate and the tests on every push |
 | `agent.py` | LangGraph version with a human review pause; writes `triage_results_<model>.csv` and `overrides.csv` |
 | `draft_notes.py` | Writes the notes from templates and checks them, or has the model write them with `--by-model`; writes `drafts_<writer>.csv` and `.md` |
 | `draft_checker.py` | Compares a draft with its facts. Plain code, no model |

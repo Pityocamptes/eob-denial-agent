@@ -1,0 +1,34 @@
+# Scores the saved model answers and runs the tests on every push.
+# GitHub can't run the local model, so fresh runs (run_lines.py) stay on the PC.
+name: Gate
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # run_lines.py imports these. No model is called.
+      - run: pip install pandas==3.1.2 langchain-ollama==1.2.0
+
+      # "not cancelled" runs every check even if an earlier one failed.
+      - name: Score the saved answers
+        if: ${{ !cancelled() }}
+        run: python score.py model_answers_mimo-v2.6.csv
+      - name: Test the gate itself
+        if: ${{ !cancelled() }}
+        run: python test_score.py
+      - name: Test the note checker
+        if: ${{ !cancelled() }}
+        run: python test_draft_checker.py
+      - name: Test the robot command
+        if: ${{ !cancelled() }}
+        run: python test_work_line.py
