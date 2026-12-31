@@ -44,7 +44,7 @@ Misses are scored two ways:
 - The answers don't cover all 130 test lines exactly once, so a short run can't pass.
 - A past override is missed again after it was fixed, or its claim line was changed in or dropped from the test set.
 
-`test_score.py` proves it by planting each failure. The push also runs `test_draft_checker.py` and `test_work_line.py`.
+`test_score.py` proves it by planting each failure. The push also runs `test_draft_checker.py`, `test_work_line.py` and `test_record_review.py`.
 
 GitHub can't run the local model, so it scores the saved answers in `model_answers_mimo-v2.6.csv`. After changing a prompt, a rule or the model, run `run_lines.py` again and push the new answers. Until then the gate is scoring the old ones.
 
@@ -142,7 +142,9 @@ What the earlier runs taught the checker:
 
 ## Running it as a robot (UiPath or Power Automate)
 
-`work_line.py` works one claim line from a JSON file and writes a JSON result, so any robot can call it. The UiPath side is in [uipath-eob-denial-automation](https://github.com/Pityocamptes/uipath-eob-denial-automation), with a dispatcher, a performer and a reporter. The Power Automate Desktop version is in [powerautomate-eob-denials](https://github.com/Pityocamptes/powerautomate-eob-denials).
+`work_line.py` works one claim line from a JSON file and writes a JSON result, so any robot can call it. The UiPath side is in [uipath-eob-denial-automation](https://github.com/Pityocamptes/uipath-eob-denial-automation), with a dispatcher, a performer, a reviewer and a reporter. The Power Automate Desktop version is in [powerautomate-eob-denials](https://github.com/Pityocamptes/powerautomate-eob-denials).
+
+`record_review.py` checks what people decided afterward. An answer is saved as an override only if the model chose the action, the person picked a different one, and they said the agent could have known. Lines that rules decided, or that were missing a fact, are not the model's mistakes.
 
 ## Running it
 
@@ -176,6 +178,7 @@ python review_drafts.py --practice       # try the review step on 6 practice not
 python review_drafts.py                  # review the newest drafts
 
 python test_work_line.py                 # tests the robot command with a stand-in model
+python test_record_review.py             # tests the override check, no model needed
 python work_line.py --check              # is Ollama up and the model ready?
 python work_line.py --sample "EOB_01_Acme.pdf|1"   # work one test line
 ```
@@ -203,6 +206,7 @@ Each run saves to `model_answers_<model>.csv`, so runs of different models don't
 | `make_fresh_lines.py`, `fresh_lines.csv`, `fresh_claims.csv` | 40 new claims the prompt was never tuned on |
 | `drafts_mimo-v2.6_fresh.csv` | Drafts for those claims, the third run |
 | `work_line.py`, `test_work_line.py` | Works one line for a robot, and its tests |
+| `record_review.py`, `test_record_review.py` | Finds overrides in the answers a robot collected, and its tests |
 
 ## Limits
 

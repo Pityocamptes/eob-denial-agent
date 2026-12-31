@@ -32,3 +32,6 @@ jobs:
       - name: Test the robot command
         if: ${{ !cancelled() }}
         run: python test_work_line.py
+      - name: Test the override check
+        if: ${{ !cancelled() }}
+        run: python test_record_review.py
